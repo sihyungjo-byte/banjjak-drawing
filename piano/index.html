@@ -27,6 +27,10 @@ h1{margin:0;font-size:clamp(34px,10vmin,70px);font-weight:400;color:#fff;text-sh
 .card:active{transform:translateY(5px) scale(.97);box-shadow:0 3px 0 rgba(0,0,0,.25)}
 .card svg{width:70%;height:auto}
 .c1{background:#fff2a8}.c2{background:#ffd3e6}.c3{background:#cdeeff}
+#inst{display:none;position:absolute;right:max(14px,env(safe-area-inset-right));top:14px;z-index:3;align-items:center;gap:8px;
+ background:#fff;border-radius:22px;padding:8px 16px 8px 8px;font-size:22px;box-shadow:0 5px 0 rgba(0,0,0,.25)}
+#inst.on{display:flex}#inst img{width:44px;height:44px;border-radius:12px}
+#inst:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
 .tw{position:absolute;color:#fff;animation:tw 2.4s ease-in-out infinite;pointer-events:none}
 @keyframes tw{50%{transform:scale(.55) rotate(25deg);opacity:.45}}
 
@@ -111,6 +115,7 @@ h1{margin:0;font-size:clamp(34px,10vmin,70px);font-weight:400;color:#fff;text-sh
 
 <!-- 첫 화면 -->
 <section id="home" class="scr on sky">
+ <button id="inst" aria-label="앱 설치"><img src="icon-192.png" alt="">설치</button>
  <h1>반짝 피아노</h1>
  <div class="cards">
   <button class="card c1" data-go="free" aria-label="자유 연주">
@@ -368,6 +373,12 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 /* 홈 화면 반짝이 별 */
 for(let k=0;k<14;k++){const s=document.createElement('span');s.className='tw';s.textContent='✦';
  s.style.cssText=`left:${Math.random()*96}%;top:${Math.random()*90}%;font-size:${14+Math.random()*22}px;animation-delay:${-Math.random()*2.4}s`;$('#home').appendChild(s)}
+
+/* 홈 화면 앱 설치 버튼 (크롬이 설치 가능하다고 알려줄 때만 보임) */
+let instEv=null;const inst=$('#inst');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;inst.classList.add('on')});
+inst.onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(_){}instEv=null;inst.classList.remove('on')};
+addEventListener('appinstalled',()=>inst.classList.remove('on'));
 
 if('serviceWorker' in navigator){
  const had=!!navigator.serviceWorker.controller;let reloaded=false;
