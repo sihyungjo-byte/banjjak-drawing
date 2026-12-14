@@ -77,10 +77,11 @@ h1{margin:0;font-size:clamp(34px,10vmin,70px);font-weight:400;color:#fff;text-sh
 
 /* 곡 고르기 */
 #songs{flex-direction:column;align-items:center;justify-content:center;gap:4vmin}
-.scard{width:clamp(120px,27vmin,200px);aspect-ratio:1;border-radius:28px;background:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25);
- display:grid;place-items:center;position:relative;transition:transform .12s}
+.scard{width:clamp(130px,29vmin,220px);aspect-ratio:1/1.12;border-radius:28px;background:#fff;box-shadow:0 8px 0 rgba(0,0,0,.25);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;position:relative;transition:transform .12s}
 .scard:active{transform:translateY(5px) scale(.97)}
-.scard svg{width:72%;height:auto}
+.scard svg{width:64%;height:auto}
+.scard .st{font-size:clamp(15px,3.8vmin,24px);color:var(--ink);white-space:nowrap}
 .scard .got{position:absolute;top:-14px;right:-10px;font-size:34px;white-space:nowrap;filter:drop-shadow(0 3px 0 rgba(0,0,0,.2))}
 
 /* 따라 치기 */
@@ -342,23 +343,23 @@ $$('#free .snd button').forEach(b=>b.onclick=()=>{sound=b.dataset.s;$$('#free .s
 /* ---------- 노래 (멜로디만, 0=도 … 7=높은 도, 박자: 4분음표=1) ---------- */
 const S=(str)=>str.trim().split(/\s+/).map(t=>{const[n,b]=t.split(':');return[+n,b?+b:1]});
 const SONGS=[
- {id:'star',bpm:100,icon:`<svg viewBox="0 0 100 100"><path d="M50 8l12 27 29 3-22 20 7 29-26-15-26 15 7-29L9 38l29-3z" fill="#ffd84d" stroke="#ff9f43" stroke-width="4" stroke-linejoin="round"/><circle cx="41" cy="52" r="4" fill="#3a2c5a"/><circle cx="59" cy="52" r="4" fill="#3a2c5a"/><path d="M43 62q7 6 14 0" stroke="#3a2c5a" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
+ {id:'star',title:'반짝반짝 작은별',bpm:100,icon:`<svg viewBox="0 0 100 100"><path d="M50 8l12 27 29 3-22 20 7 29-26-15-26 15 7-29L9 38l29-3z" fill="#ffd84d" stroke="#ff9f43" stroke-width="4" stroke-linejoin="round"/><circle cx="41" cy="52" r="4" fill="#3a2c5a"/><circle cx="59" cy="52" r="4" fill="#3a2c5a"/><path d="M43 62q7 6 14 0" stroke="#3a2c5a" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`,
   // 반짝반짝 작은별 (프랑스 민요)
   notes:S(`0 0 4 4 5 5 4:2  3 3 2 2 1 1 0:2  4 4 3 3 2 2 1:2  4 4 3 3 2 2 1:2  0 0 4 4 5 5 4:2  3 3 2 2 1 1 0:2`)},
- {id:'bfly',bpm:110,icon:`<svg viewBox="0 0 100 100"><ellipse cx="30" cy="38" rx="22" ry="20" fill="#ff7eb6"/><ellipse cx="70" cy="38" rx="22" ry="20" fill="#ff7eb6"/><ellipse cx="33" cy="70" rx="16" ry="14" fill="#ffd84d"/><ellipse cx="67" cy="70" rx="16" ry="14" fill="#ffd84d"/><rect x="45" y="28" width="10" height="56" rx="5" fill="#3a2c5a"/><path d="M48 28q-8-16-16-18M52 28q8-16 16-18" stroke="#3a2c5a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+ {id:'bfly',title:'나비야',bpm:110,icon:`<svg viewBox="0 0 100 100"><ellipse cx="30" cy="38" rx="22" ry="20" fill="#ff7eb6"/><ellipse cx="70" cy="38" rx="22" ry="20" fill="#ff7eb6"/><ellipse cx="33" cy="70" rx="16" ry="14" fill="#ffd84d"/><ellipse cx="67" cy="70" rx="16" ry="14" fill="#ffd84d"/><rect x="45" y="28" width="10" height="56" rx="5" fill="#3a2c5a"/><path d="M48 28q-8-16-16-18M52 28q8-16 16-18" stroke="#3a2c5a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
   // 나비야 (독일 민요 선율)
   notes:S(`4:.5 2:.5 2  3:.5 1:.5 1  0:.5 1:.5 2:.5 3:.5 4:.5 4:.5 4
            4:.5 2:.5 2:.5 2:.5 3:.5 1:.5 1:.5 1:.5  0:.5 2:.5 4:.5 4:.5 2:.5 2:.5 2
            1:.5 1:.5 1:.5 1:.5 1:.5 2:.5 3  2:.5 2:.5 2:.5 2:.5 2:.5 3:.5 4
            4:.5 2:.5 2  3:.5 1:.5 1  0:.5 2:.5 4:.5 4:.5 0:2`)},
- {id:'plane',bpm:110,icon:`<svg viewBox="0 0 100 100"><path d="M10 52q40-14 80-4q4 2 0 6q-40 8-80-2z" fill="#29b6f6"/><path d="M44 50l-14-26h10l22 24z" fill="#5c6cff"/><path d="M46 56l-10 22h9l18-22z" fill="#5c6cff"/><path d="M12 50l-4-16h7l10 15z" fill="#ff5a5a"/><circle cx="72" cy="50" r="4" fill="#fff"/><circle cx="62" cy="50" r="4" fill="#fff"/></svg>`,
+ {id:'plane',title:'떴다 떴다 비행기',bpm:110,icon:`<svg viewBox="0 0 100 100"><path d="M10 52q40-14 80-4q4 2 0 6q-40 8-80-2z" fill="#29b6f6"/><path d="M44 50l-14-26h10l22 24z" fill="#5c6cff"/><path d="M46 56l-10 22h9l18-22z" fill="#5c6cff"/><path d="M12 50l-4-16h7l10 15z" fill="#ff5a5a"/><circle cx="72" cy="50" r="4" fill="#fff"/><circle cx="62" cy="50" r="4" fill="#fff"/></svg>`,
   // 떴다 떴다 비행기 (미국 동요 선율)
   notes:S(`2 1 0 1 2 2 2:2  1 1 1:2 2 4 4:2  2 1 0 1 2 2 2:2  1 1 2 1 0:4`)}
 ];
 
 function drawSongs(){
  const got=store.get(mode==='rhythm'?'rgot':'got',{});
- $('#slist').innerHTML=SONGS.map(s=>`<button class="scard" data-id="${s.id}" aria-label="${s.id}">${s.icon}${got[s.id]?`<span class="got">${'⭐'.repeat(mode==='rhythm'?got[s.id]:1)}</span>`:''}</button>`).join('');
+ $('#slist').innerHTML=SONGS.map(s=>`<button class="scard" data-id="${s.id}" aria-label="${s.title}">${s.icon}<span class="st">${s.title}</span>${got[s.id]?`<span class="got">${'⭐'.repeat(mode==='rhythm'?got[s.id]:1)}</span>`:''}</button>`).join('');
  $$('#slist .scard').forEach(b=>b.onclick=()=>{audio();const s=SONGS.find(x=>x.id===b.dataset.id);mode==='rhythm'?startRhythm(s):startSong(s)});
 }
 
@@ -454,8 +455,8 @@ function bgFor(id){
 }
 
 /* ---------- 리듬 피아노: 위에서 음표가 내려옴, 판정은 아주 넉넉하게 ---------- */
-const RBPM={star:80,bfly:66,plane:84};             // 6살용으로 느리게
-const FALL=2.2;                                   // 음표가 위에서 선까지 내려오는 시간(초)
+const RBPM={star:64,bfly:52,plane:68};             // 6살용으로 느리게
+const FALL=3.0;                                   // 음표가 위에서 선까지 내려오는 시간(초)
 const WIN_GREAT=.35,WIN_OK=.6;                    // 판정 폭: ±0.35초 '최고', ±0.6초 '좋아'
 const rStage=$('#rhythm .stage'),rcv=$('#rhythm .rcv'),rctx=rcv.getContext('2d'),rdone=$('#rhythm .done');
 const rFx=makeFx($$('#rhythm .fx')[1]);
@@ -484,7 +485,7 @@ function judge(i){
 const hitY=()=>rH-Math.max(26,rH*.1);
 function rLoop(){
  if(!rs||rs.over)return;
- const now=ac.currentTime-lat(),ctx=rctx,Y=hitY(),R=Math.max(16,Math.min(26,rH*.075+8,(lanes[0]?lanes[0].w:60)*.3));
+ const now=ac.currentTime-lat(),ctx=rctx,Y=hitY(),R=Math.max(16,Math.min(24,rH*.07+8,(lanes[0]?lanes[0].w:60)*.3));
  ctx.setTransform(rdpr,0,0,rdpr,0,0);ctx.clearRect(0,0,rW,rH);
  // 판정선과 건반별 과녁
  ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.roundRect?ctx.roundRect(6,Y-4,rW-12,8,4):ctx.rect(6,Y-4,rW-12,8);ctx.fill();
