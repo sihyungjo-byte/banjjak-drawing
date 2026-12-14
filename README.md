@@ -1,2 +1,3 @@
-# banjjak-drawing
-drawing sw, for minchae and eunchae.
+# 반짝 그림판
+
+아이용 그림 그리기 웹앱 (갤럭시 폰·탭 가로 화면용). 설치 없이 브라우저에서 열고, 홈 화면에 추가하면 전체화면 앱처럼 실행됩니다.
