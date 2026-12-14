@@ -3,8 +3,20 @@ window.THEMES=(()=>{
 const S=i=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" fill="none" stroke="#2b2340" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${i}</svg>`;
 const eye=(x,y,r=5)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#2b2340"/>`;
 const heart=(x,y,s=1)=>`<path d="M${x} ${y+12*s} l-${14*s} -${14*s} a${8*s} ${8*s} 0 0 1 ${14*s} -${10*s} a${8*s} ${8*s} 0 0 1 ${14*s} ${10*s} z"/>`;
+const rb=(cx,cy,R,n,g)=>{let p='';for(let i=0;i<=n;i++){const r=R-i*g;p+=`<path d="M${cx-r} ${cy} A${r} ${r} 0 0 1 ${cx+r} ${cy}"/>`}return p+`<path d="M${cx-R} ${cy} H${cx-R+n*g} M${cx+R} ${cy} H${cx+R-n*g}"/>`};
+const cloud=(x,y,s=1)=>`<path d="M${x-60*s} ${y+20*s} a${20*s} ${20*s} 0 0 1 ${10*s} ${-38*s} a${30*s} ${30*s} 0 0 1 ${50*s} ${-14*s} a${28*s} ${28*s} 0 0 1 ${48*s} ${12*s} a${20*s} ${20*s} 0 0 1 ${12*s} ${40*s} z"/>`;
+const bh=(cx,cy,k)=>`<path d="M${cx} ${cy+90*k} C${cx-150*k} ${cy-10*k} ${cx-90*k} ${cy-110*k} ${cx} ${cy-50*k} C${cx+90*k} ${cy-110*k} ${cx+150*k} ${cy-10*k} ${cx} ${cy+90*k} Z"/>`;
 const star=(x,y,r=12)=>{let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;p+=(i?'L':'M')+(x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1)}return `<path d="${p}Z"/>`};
 return [
+{id:'rainbow',name:'무지개',bg:'#e6dcff',pics:[
+ {id:'r1',name:'무지개와 구름',svg:S(`${rb(200,214,150,7,16)}${cloud(72,240,.9)}${cloud(328,240,.9)}<circle cx="356" cy="50" r="22"/><path d="M356 14 v10 M356 76 v10 M320 50 h10 M382 50 h10"/>`)},
+ {id:'r2',name:'무지개 하트',svg:S(`${bh(200,133,1.35)}${bh(200,138,1.08)}${bh(200,144,.8)}${bh(200,149,.54)}${bh(200,154,.28)}${star(50,50,14)}${star(350,50,14)}`)},
+ {id:'r3',name:'무지개 집',svg:S(`${rb(200,200,168,6,18)}<path d="M10 272 H390"/><rect x="146" y="196" width="108" height="76"/><path d="M134 198 l66 -56 l66 56 z"/><rect x="184" y="226" width="32" height="46"/><rect x="156" y="210" width="22" height="22"/><rect x="222" y="210" width="22" height="22"/><path d="M30 272 q10 -30 20 0 M350 272 q10 -30 20 0"/>`)},
+ {id:'r4',name:'무지개 열기구',svg:S(`<circle cx="200" cy="112" r="92"/><path d="M166 24 q-46 88 0 176"/><path d="M234 24 q46 88 0 176"/><path d="M200 20 v184"/><path d="M134 176 l22 60 M266 176 l-22 60"/><rect x="156" y="236" width="88" height="48" rx="8"/>${cloud(60,250,.8)}${cloud(340,70,.7)}`)},
+ {id:'r5',name:'무지개 우산',svg:S(`<path d="M60 150 a140 140 0 0 1 280 0 q-23 -18 -47 0 q-23 -18 -46 0 q-24 -18 -47 0 q-23 -18 -47 0 q-23 -18 -46 0 q-24 -18 -47 0 z"/><path d="M200 10 L107 150 M200 10 L153 150 M200 10 V150 M200 10 L247 150 M200 10 L293 150"/><path d="M200 150 v112 q0 24 -24 24 q-20 0 -20 -20"/><path d="M40 190 l-6 14 M70 220 l-6 14 M340 200 l-6 14 M370 230 l-6 14 M60 270 l-6 14"/>`)},
+ {id:'r6',name:'무지개 나비',svg:S(`<ellipse cx="128" cy="96" rx="80" ry="64"/><ellipse cx="128" cy="96" rx="54" ry="42"/><ellipse cx="128" cy="96" rx="26" ry="20"/><ellipse cx="272" cy="96" rx="80" ry="64"/><ellipse cx="272" cy="96" rx="54" ry="42"/><ellipse cx="272" cy="96" rx="26" ry="20"/><ellipse cx="146" cy="204" rx="56" ry="46"/><ellipse cx="146" cy="204" rx="30" ry="24"/><ellipse cx="254" cy="204" rx="56" ry="46"/><ellipse cx="254" cy="204" rx="30" ry="24"/><ellipse cx="200" cy="160" rx="18" ry="100"/><path d="M194 64 q-14 -40 -36 -46 M206 64 q14 -40 36 -46"/>`)},
+ {id:'r7',name:'쌍무지개',svg:S(`${rb(112,205,86,4,16)}${rb(290,224,86,4,16)}${cloud(40,226,.55)}${cloud(202,238,.75)}${cloud(368,246,.55)}${star(330,50,14)}${star(60,60,10)}${star(200,30,8)}`)}
+]},
 {id:'princess',name:'공주',bg:'#ffd3e6',pics:[
  {id:'p1',name:'공주님',svg:S(`
   <path d="M167 165 h66 l62 105 h-190 z"/><path d="M175 120 h50 l8 45 h-66 z"/>
