@@ -133,6 +133,7 @@ function segmentLow(img,level){
  return{lab:out,w,h,count:m}}
 /* 낮은 해상도 칸 지도 → 화면 크기로 부드럽게 키우기 */
 function segment(img,W,H,level){
+ if(isLineArt(img))return segmentLA(img,W,H);
  const S=segmentLow(img,level),f=fit(W,H,img.naturalWidth,img.naturalHeight),fw=Math.max(1,Math.round(f.w)),fh=Math.max(1,Math.round(f.h));
  const best=new Float32Array(fw*fh),lab=new Int32Array(fw*fh);
  const sm=document.createElement('canvas');sm.width=S.w;sm.height=S.h;const sx=sm.getContext('2d');const id=sx.createImageData(S.w,S.h);
@@ -141,6 +142,21 @@ function segment(img,W,H,level){
   sx.putImageData(id,0,0);bx.clearRect(0,0,fw,fh);bx.drawImage(sm,0,0,fw,fh);const a=bx.getImageData(0,0,fw,fh).data;
   for(let i=0;i<fw*fh;i++){const v=a[i*4+3];if(v>best[i]){best[i]=v;lab[i]=r}}}
  return{lab,w:fw,h:fh,x:Math.round(f.x),y:Math.round(f.y),count:S.count,f}}
+
+/* ---------- 선 그림(흰 바탕 + 진한 선)은 변환 없이 그대로 ---------- */
+function isLineArt(img){if(img._la!==undefined)return img._la;const {d,w,h}=rgbOf(img,160);let white=0,color=0,n=w*h;
+ for(let i=0;i<n;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mn>225)white++;else if(mx-mn>60)color++}
+ return img._la=(white/n>.55&&color/n<.04)}
+function segmentLA(img,W,H){const f=fit(W,H,img.naturalWidth,img.naturalHeight),fw=Math.max(1,Math.round(f.w)),fh=Math.max(1,Math.round(f.h)),n=fw*fh;
+ const c=document.createElement('canvas');c.width=fw;c.height=fh;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,fw,fh);x.drawImage(img,0,0,fw,fh);
+ const d=x.getImageData(0,0,fw,fh).data,line=new Uint8Array(n);for(let i=0;i<n;i++){const g=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];if(g<150)line[i]=1}
+ const open=new Uint8Array(n);for(let i=0;i<n;i++)open[i]=line[i]?0:1;
+ const {lab:cl,sizes}=components(open,fw,fh),touch=new Uint8Array(sizes.length);
+ for(let X=0;X<fw;X++){touch[cl[X]]=1;touch[cl[(fh-1)*fw+X]]=1}for(let Y=0;Y<fh;Y++){touch[cl[Y*fw]]=1;touch[cl[Y*fw+fw-1]]=1}
+ const map=new Int32Array(sizes.length);let m=1;const minA=Math.max(20,n*.0004);sizes.forEach((sz,r)=>{map[r]=touch[r]?0:sz<minA?-1:m++});
+ const lab=new Int32Array(n);for(let i=0;i<n;i++)lab[i]=line[i]?-1:(cl[i]>=0?map[cl[i]]:-1);
+ const lm=new Uint8Array(n);for(let i=0;i<n;i++)lm[i]=lab[i]===-1?1:0;
+ return{lab,w:fw,h:fh,x:Math.round(f.x),y:Math.round(f.y),count:m,f,lineArt:true,lineMask:lm}}
 /* 칸 경계를 굵은 선으로 */
 function edgeMask(G,th){const {lab,w,h}=G,m=new Uint8Array(w*h);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,v=lab[i];if((x<w-1&&lab[i+1]!==v)||(y<h-1&&lab[i+w]!==v))m[i]=1}
@@ -165,5 +181,5 @@ function darkMask(img,G){const c=document.createElement('canvas');c.width=G.w;c.
  const {lab,sizes}=components(m,G.w,G.h),lo=n*.00015,hi=n*.02;for(let i=0;i<n;i++)if(m[i]&&(sizes[lab[i]]<lo||sizes[lab[i]]>hi))m[i]=0;return m}
 function orMask(a,b){const o=a.slice();for(let i=0;i<o.length;i++)if(b[i])o[i]=1;return o}
 
-return{all,put,del,fileToData,fit,lineCanvas,dotsOf,segment,edgeMask,maskCanvas,hullDots,darkMask,orMask};
+return{all,put,del,fileToData,fit,lineCanvas,dotsOf,isLineArt,segment,edgeMask,maskCanvas,hullDots,darkMask,orMask};
 })();
