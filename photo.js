@@ -12,9 +12,9 @@ const del=id=>tx('readwrite',s=>s.delete(id));
 
 /* 사진 파일 → 긴 변 1400px JPEG */
 function fileToData(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),im=new Image();
- im.onload=()=>{const k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+ im.onload=()=>{const k=Math.min(1,2200/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
   c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
-  x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.85))};
+  x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.92))};
  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
 
 /* ---------- 공통: 화면 안에 맞추기 ---------- */
@@ -157,6 +157,30 @@ function segmentLA(img,W,H){const f=fit(W,H,img.naturalWidth,img.naturalHeight),
  const lab=new Int32Array(n);for(let i=0;i<n;i++)lab[i]=line[i]?-1:(cl[i]>=0?map[cl[i]]:-1);
  const lm=new Uint8Array(n);for(let i=0;i<n;i++)lm[i]=lab[i]===-1?1:0;
  return{lab,w:fw,h:fh,x:Math.round(f.x),y:Math.round(f.y),count:m,f,lineArt:true,lineMask:lm}}
+
+/* 선 그림: 화면 캡처의 검은 띠 잘라내기 */
+async function prepLA(img){if(!isLineArt(img))return img;
+ const k=Math.min(1,500/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.round(img.naturalWidth*k),h=Math.round(img.naturalHeight*k);
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
+ const g=i=>.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+ const rowOK=y=>{let s=0;for(let X=0;X<w;X++)s+=g(y*w+X);return s/w>170},colOK=X=>{let s=0;for(let y=0;y<h;y++)s+=g(y*w+X);return s/h>170};
+ let t=0,b=h-1,l=0,r=w-1;while(t<b&&!rowOK(t))t++;while(b>t&&!rowOK(b))b--;while(l<r&&!colOK(l))l++;while(r>l&&!colOK(r))r--;
+ if(t<=1&&l<=1&&b>=h-2&&r>=w-2)return img;
+ const sx=Math.ceil((l+1)/k),sy=Math.ceil((t+1)/k),sw=Math.floor((r-l-1)/k),sh=Math.floor((b-t-1)/k);
+ const o=document.createElement('canvas');o.width=sw;o.height=sh;const ox=o.getContext('2d');ox.fillStyle='#fff';ox.fillRect(0,0,sw,sh);ox.drawImage(img,sx,sy,sw,sh,0,0,sw,sh);
+ const im=new Image();im.src=o.toDataURL('image/png');try{await im.decode()}catch(_){}im._la=true;return im}
+/* 선 그림을 원본 해상도 그대로, 부드러운 선으로 그리기 + 채우기용 막힌 선 마스크 */
+function inkLayer(img,W,H,color,alpha,close){const f=fit(W,H,img.naturalWidth,img.naturalHeight);
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ x.imageSmoothingQuality='high';x.drawImage(img,f.x,f.y,f.w,f.h);const id=x.getImageData(0,0,W,H),d=id.data,n=W*H,m=new Uint8Array(n);
+ const N=parseInt(color.slice(1),16),R=N>>16&255,G=N>>8&255,B=N&255;
+ for(let i=0;i<n;i++){const k=i*4,gr=.299*d[k]+.587*d[k+1]+.114*d[k+2];if(gr<215)m[i]=1;
+  const a=Math.max(0,Math.min(255,(245-gr)*1.45));d[k]=R;d[k+1]=G;d[k+2]=B;d[k+3]=a*alpha}
+ x.putImageData(id,0,0);let mask=m;if(close>0)mask=erodeB(dilateB(m,W,H,close),W,H,close);return{c,mask}}
+function boxPass(m,W,H,r,want){const a=new Uint8Array(W*H),o=new Uint8Array(W*H);
+ for(let y=0;y<H;y++){let s=0;const b=y*W;for(let x=-r;x<W;x++){if(x+r<W)s+=m[b+x+r]===want;if(x-r-1>=0)s-=m[b+x-r-1]===want;if(x>=0)a[b+x]=s>0?want:1-want}}
+ for(let x=0;x<W;x++){let s=0;for(let y=-r;y<H;y++){if(y+r<H)s+=a[(y+r)*W+x]===want;if(y-r-1>=0)s-=a[(y-r-1)*W+x]===want;if(y>=0)o[y*W+x]=s>0?want:1-want}}return o}
+const dilateB=(m,W,H,r)=>boxPass(m,W,H,r,1),erodeB=(m,W,H,r)=>boxPass(m,W,H,r,0);
 /* 칸 경계를 굵은 선으로 */
 function edgeMask(G,th){const {lab,w,h}=G,m=new Uint8Array(w*h);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,v=lab[i];if((x<w-1&&lab[i+1]!==v)||(y<h-1&&lab[i+w]!==v))m[i]=1}
@@ -181,5 +205,5 @@ function darkMask(img,G){const c=document.createElement('canvas');c.width=G.w;c.
  const {lab,sizes}=components(m,G.w,G.h),lo=n*.00015,hi=n*.02;for(let i=0;i<n;i++)if(m[i]&&(sizes[lab[i]]<lo||sizes[lab[i]]>hi))m[i]=0;return m}
 function orMask(a,b){const o=a.slice();for(let i=0;i<o.length;i++)if(b[i])o[i]=1;return o}
 
-return{all,put,del,fileToData,fit,lineCanvas,dotsOf,isLineArt,segment,edgeMask,maskCanvas,hullDots,darkMask,orMask};
+return{prepLA,inkLayer,all,put,del,fileToData,fit,lineCanvas,dotsOf,isLineArt,segment,edgeMask,maskCanvas,hullDots,darkMask,orMask};
 })();

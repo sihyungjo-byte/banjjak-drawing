@@ -112,7 +112,7 @@ body{touch-action:none}.colors{touch-action:pan-x}
 
 <section id="home" class="scr on">
  <h1>반짝 그림판</h1>
- <span id="ver">v2.8</span>
+ <span id="ver">v2.9</span>
  <div class="cards">
   <button class="card c1" id="goFree">
    <svg viewBox="0 0 100 100"><path d="M50 10c24 0 42 16 42 36 0 14-10 18-20 16-8-1-12 5-8 12 4 9-4 16-14 16C26 90 8 72 8 50S26 10 50 10z" fill="#ffb94d" stroke="#3a2c5a" stroke-width="4"/><circle cx="30" cy="40" r="8" fill="#ff5a7a"/><circle cx="50" cy="28" r="8" fill="#4dc3ff"/><circle cx="70" cy="38" r="8" fill="#6bdc5a"/><circle cx="28" cy="62" r="8" fill="#a77bff"/></svg>
@@ -305,7 +305,8 @@ $('#mineList').onclick=async e=>{
  if(e.target.closest('#addPh')){pop();$('#pick').click();return}
  const c=e.target.closest('.ph');if(!c)return;pop();
  const p=photos.find(q=>q.id===+c.dataset.id);if(!p)return;
- const img=new Image();img.src=p.data;try{await img.decode()}catch(_){}
+ let img=new Image();img.src=p.data;try{await img.decode()}catch(_){}
+ try{img=await PHOTO.prepLA(img)}catch(_){}
  curPhoto={id:p.id,img};openModes();
 };
 $('#pick').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let i=0;
@@ -334,8 +335,10 @@ function photoLayers(fresh){
  const mk=(a)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,W,H);x.globalAlpha=a;x.drawImage(img,f.x,f.y,f.w,f.h);return c};
  const th=Math.max(1,Math.round(1.6));
  if(mode.play==='trace'){base=PHOTO.isLineArt&&PHOTO.isLineArt(img)?null:mk(.28);const G=segOf(P);parts=G;if(fresh||!partsDone||partsDone.length!==G.count)partsDone=new Array(G.count).fill(false);
-  lineImg=PHOTO.maskCanvas(G,G.lineArt?G.lineMask:PHOTO.edgeMask(G,1),Math.round(W/DPR),Math.round(H/DPR),'#a89bd0',170)}
- else if(mode.play==='color'){base=null;const G=segOf(P);if(!G.lineArt)G.dark=G.dark||PHOTO.darkMask(img,G);lineImg=PHOTO.maskCanvas(G,G.lineArt?G.lineMask:PHOTO.orMask(PHOTO.edgeMask(G,th),G.dark),Math.round(W/DPR),Math.round(H/DPR),'#2b2340')}
+  if(G.lineArt){const L=PHOTO.inkLayer(img,W,H,'#a89bd0',.67,0);P.ink=PHOTO.inkLayer(img,W,H,'#000000',1,0).c;lineImg=c=>{c.drawImage(L.c,0,0);lineMask=L.mask;return false}}
+  else lineImg=PHOTO.maskCanvas(G,PHOTO.edgeMask(G,1),Math.round(W/DPR),Math.round(H/DPR),'#a89bd0',170)}
+ else if(mode.play==='color'){base=null;const G=segOf(P);if(!G.lineArt)G.dark=G.dark||PHOTO.darkMask(img,G);if(G.lineArt){const L=PHOTO.inkLayer(img,W,H,'#2b2340',1,Math.round(2.5*DPR));lineImg=c=>{c.drawImage(L.c,0,0);lineMask=L.mask;return false}}
+  else lineImg=PHOTO.maskCanvas(G,PHOTO.orMask(PHOTO.edgeMask(G,th),G.dark),Math.round(W/DPR),Math.round(H/DPR),'#2b2340')}
  else if(mode.play==='scratch'){base=mk(1);if(fresh||!cover||cover.width!==W||cover.height!==H){cover=makeCover(W,H);scratchDone=false}
   const cv0=cover;lineImg=c=>{if(!scratchDone)c.drawImage(cv0,0,0);return false}}
  else if(mode.play==='dots'){base=null;const save=lvl;lvl=2;const G=segOf(P);lvl=save;
@@ -351,7 +354,10 @@ function autoPart(p){const G=parts;if(!G)return false;const gx=Math.round(p.x/DP
  const m=new Uint8Array(G.w*G.h);for(let y=0;y<G.h;y++)for(let x=0;x<G.w;x++){const i=y*G.w+x;const o=r===0?(v=>v!==0):(v=>v===r);if(!o(G.lab[i]))continue;
   if(x===0||y===0||x===G.w-1||y===G.h-1||!o(G.lab[i-1])||!o(G.lab[i+1])||!o(G.lab[i-G.w])||!o(G.lab[i+G.w]))m[i]=1}
  let mm=m;for(let t=0;t<2;t++){const o=mm.slice();for(let i=G.w;i<G.w*G.h-G.w;i++)if(!mm[i]&&(mm[i-1]||mm[i+1]||mm[i-G.w]||mm[i+G.w]))o[i]=1;mm=o}
- const col=color==='#ffffff'?'#3a2c5a':color,c=PHOTO.maskCanvas(G,mm,Math.round(cv.width/DPR),Math.round(cv.height/DPR),col);
+ const col=color==='#ffffff'?'#3a2c5a':color;let c=PHOTO.maskCanvas(G,mm,Math.round(cv.width/DPR),Math.round(cv.height/DPR),col);
+ if(G.lineArt&&mode.photo.ink){const rm=new Uint8Array(G.w*G.h),o=r===0?(v=>v!==0):(v=>v===r);for(let i=0;i<rm.length;i++)if(o(G.lab[i])||mm[i])rm[i]=1;
+  const reg=PHOTO.maskCanvas(G,rm,Math.round(cv.width/DPR),Math.round(cv.height/DPR),'#000000'),c2=document.createElement('canvas');c2.width=cv.width;c2.height=cv.height;const x2=c2.getContext('2d');
+  x2.drawImage(mode.photo.ink,0,0);x2.globalCompositeOperation='source-in';x2.fillStyle=col;x2.fillRect(0,0,c2.width,c2.height);x2.globalCompositeOperation='destination-in';x2.drawImage(reg,0,0,c2.width,c2.height);c=c2}
  snap();const t0=performance.now(),R=Math.hypot(cv.width,cv.height);sparkle();
  (function step(t){const k=Math.max(0,Math.min(1,(t-t0)/700));ctx.save();ctx.beginPath();ctx.arc(p.x,p.y,R*k,0,7);ctx.clip();ctx.drawImage(c,0,0,cv.width,cv.height);ctx.restore();
   if(k<1)requestAnimationFrame(step);else{save();partsDone[r]=true;if(partsDone.every((v,i)=>v||(G.lineArt&&i===0)))cheer()}})(t0);
