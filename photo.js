@@ -145,8 +145,8 @@ function segment(img,W,H,level){
 
 /* ---------- 선 그림(흰 바탕 + 진한 선)은 변환 없이 그대로 ---------- */
 function isLineArt(img){if(img._la!==undefined)return img._la;const {d,w,h}=rgbOf(img,160);let white=0,color=0,n=w*h;
- for(let i=0;i<n;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mn>225)white++;else if(mx-mn>60)color++}
- return img._la=(white/n>.55&&color/n<.04)}
+ for(let i=0;i<n;i++){const r=d[i*4],g=d[i*4+1],b=d[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mn>200)white++;else if(mx-mn>60)color++}
+ return img._la=(white/n>.4&&color/n<.04)}
 function segmentLA(img,W,H){const f=fit(W,H,img.naturalWidth,img.naturalHeight),fw=Math.max(1,Math.round(f.w)),fh=Math.max(1,Math.round(f.h)),n=fw*fh;
  const c=document.createElement('canvas');c.width=fw;c.height=fh;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,fw,fh);x.drawImage(img,0,0,fw,fh);
  const d=x.getImageData(0,0,fw,fh).data,line=new Uint8Array(n);for(let i=0;i<n;i++){const g=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];if(g<150)line[i]=1}

@@ -112,7 +112,7 @@ body{touch-action:none}.colors{touch-action:pan-x}
 
 <section id="home" class="scr on">
  <h1>반짝 그림판</h1>
- <span id="ver">v2.7</span>
+ <span id="ver">v2.8</span>
  <div class="cards">
   <button class="card c1" id="goFree">
    <svg viewBox="0 0 100 100"><path d="M50 10c24 0 42 16 42 36 0 14-10 18-20 16-8-1-12 5-8 12 4 9-4 16-14 16C26 90 8 72 8 50S26 10 50 10z" fill="#ffb94d" stroke="#3a2c5a" stroke-width="4"/><circle cx="30" cy="40" r="8" fill="#ff5a7a"/><circle cx="50" cy="28" r="8" fill="#4dc3ff"/><circle cx="70" cy="38" r="8" fill="#6bdc5a"/><circle cx="28" cy="62" r="8" fill="#a77bff"/></svg>
@@ -467,7 +467,7 @@ cv.addEventListener('pointerdown',e=>{
  const p=pt(e);
  if(mode&&mode.play==='scratch'){drawing=e.pointerId;last=p;scratchSeg(p,p);return}
  if(mode&&mode.play==='dots'&&!dotsDone()){drawing=e.pointerId;last=p;dotTry(p);return}
- if(mode&&mode.play==='trace'&&tool!=='fill'){drawing=e.pointerId;last=p;pend=p;return}
+ if(mode&&(mode.play==='trace'||mode.play==='color')&&tool!=='fill'&&tool!=='eraser'){drawing=e.pointerId;last=p;pend=p;return}
  snap();
  if(tool==='fill'){flood(p);beep(380,.12,'triangle');save();return}
  drawing=e.pointerId;last=p;acc=SIZES[size]*DPR*2.1;stampN=0;seg(p,{x:p.x+.1,y:p.y+.1});
@@ -481,7 +481,7 @@ cv.addEventListener('pointermove',e=>{
  for(const ev of evs){const p=pt(ev);seg(last,p);last=p}
 });
 let pend=null;
-const end=e=>{if(e.pointerId!==drawing)return;drawing=null;if(pend){const p=pend;pend=null;if(e.type==='pointerup')autoPart(p);return}if(mode&&mode.play==='scratch'){scratchCheck();return}save()};
+const end=e=>{if(e.pointerId!==drawing)return;drawing=null;if(pend){const p=pend;pend=null;if(e.type==='pointerup'){if(mode.play==='color'){snap();flood(p);beep(380,.12,'triangle');save()}else autoPart(p)}return}if(mode&&mode.play==='scratch'){scratchCheck();return}save()};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 
 $('#undo').onclick=()=>{const s=hist.pop();if(!s){beep(200,.08,'triangle');return}
