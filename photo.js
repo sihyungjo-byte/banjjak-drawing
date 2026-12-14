@@ -93,5 +93,77 @@ function dotsOf(img,n=20){const S=silhouette(img);if(!S)return null;const raw=tr
  while(keep.length>3&&Math.hypot(keep[keep.length-1][0]-keep[0][0],keep[keep.length-1][1]-keep[0][1])<md)keep.pop();
  if(keep.length<6)return null;return{pts:keep,w:S.w,h:S.h}}
 
-return{all,put,del,fileToData,fit,lineCanvas,dotsOf};
+
+/* ---------- 캐리커처: 사진을 큰 색 덩어리로 나누기 ----------
+   level 0 자세히, 1 보통, 2 단순하게. 결과: 화면 크기(W,H)의 칸 번호 지도 */
+function rgbOf(img,MAXW){const k=Math.min(1,MAXW/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(2,Math.round(img.naturalWidth*k)),h=Math.max(2,Math.round(img.naturalHeight*k));
+ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,w,h);x.filter='blur(1.5px)';x.drawImage(img,0,0,w,h);
+ return{d:x.getImageData(0,0,w,h).data,w,h}}
+function kmeans(d,n,k){const C=[];for(let i=0;i<k;i++){const j=Math.floor((i+.5)/k*n);C.push([d[j*4],d[j*4+1],d[j*4+2]])}
+ const lab=new Uint8Array(n);for(let it=0;it<10;it++){const S=C.map(()=>[0,0,0,0]);
+  for(let i=0;i<n;i++){let b=0,bd=1e9;const r=d[i*4],g=d[i*4+1],bl=d[i*4+2];for(let c=0;c<k;c++){const q=C[c],dd=(r-q[0])**2*.6+(g-q[1])**2+(bl-q[2])**2*.5;if(dd<bd){bd=dd;b=c}}lab[i]=b;const s=S[b];s[0]+=r;s[1]+=g;s[2]+=bl;s[3]++}
+  S.forEach((s,c)=>{if(s[3])C[c]=[s[0]/s[3],s[1]/s[3],s[2]/s[3]]})}
+ return lab}
+function majority(lab,w,h,k){const o=lab.slice(),cnt=new Uint16Array(k);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){cnt.fill(0);let b=lab[y*w+x],bc=0;
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const v=lab[(y+dy)*w+x+dx];if(++cnt[v]>bc){bc=cnt[v];b=v}}if(bc>=5)o[y*w+x]=b}return o}
+function regions(lab,w,h){const id=new Int32Array(w*h).fill(-1),size=[],st=[];
+ for(let i=0;i<w*h;i++){if(id[i]>=0)continue;const r=size.length,v=lab[i];let n=0;id[i]=r;st.push(i);
+  while(st.length){const j=st.pop();n++;const x=j%w,y=(j-x)/w;for(const q of [x>0?j-1:-1,x<w-1?j+1:-1,y>0?j-w:-1,y<h-1?j+w:-1])if(q>=0&&id[q]<0&&lab[q]===v){id[q]=r;st.push(q)}}
+  size.push(n)}return{id,size}}
+function segmentLow(img,level){
+ const MAXW=[260,200,150][level],K=[9,7,5][level],MINF=[.004,.009,.018][level];
+ const {d,w,h}=rgbOf(img,MAXW),n=w*h;let lab=kmeans(d,n,K);lab=majority(majority(lab,w,h,K),w,h,K);
+ // 작은 조각은 이웃 큰 칸에 합치기
+ let lab2=new Int32Array(lab);const minA=Math.max(8,Math.round(n*MINF));
+ for(let pass=0;pass<6;pass++){const {id,size}=regions(lab2,w,h);let changed=false;const nb=new Map();
+  for(let i=0;i<n;i++){const r=id[i];if(size[r]>=minA)continue;const x=i%w,y=(i-x)/w;
+   for(const q of [x>0?i-1:-1,x<w-1?i+1:-1,y>0?i-w:-1,y<h-1?i+w:-1]){if(q<0)continue;const r2=id[q];if(r2===r)continue;let m=nb.get(r);if(!m){m=new Map();nb.set(r,m)}m.set(r2,(m.get(r2)||0)+(size[r2]))}}
+  const to=new Map();nb.forEach((m,r)=>{let best=-1,bv=-1;m.forEach((v,r2)=>{if(v>bv){bv=v;best=r2}});if(best>=0)to.set(r,best)});
+  if(!to.size)break;const first=new Int32Array(size.length).fill(-1);for(let j=0;j<n;j++)if(first[id[j]]<0)first[id[j]]=j;const prev=lab2.slice();
+  for(let i=0;i<n;i++){const r=id[i];if(to.has(r)){let t=to.get(r),g=0;while(to.has(t)&&g++<20)t=to.get(t);lab2[i]=prev[first[t]];changed=true}}
+  if(!changed)break}
+ let {id,size}=regions(lab2,w,h);
+ // 배경: 테두리에 많이 닿은 칸들
+ const touch=new Float64Array(size.length),per=2*(w+h);
+ for(let x=0;x<w;x++){touch[id[x]]++;touch[id[(h-1)*w+x]]++}for(let y=0;y<h;y++){touch[id[y*w]]++;touch[id[y*w+w-1]]++}
+ const isBg=size.map((s,r)=>touch[r]/per>.06);
+ // 번호 다시 매기기: 0=배경
+ const map=new Int32Array(size.length);let m=1;size.forEach((s,r)=>{map[r]=isBg[r]?0:m++});
+ const out=new Int32Array(n);for(let i=0;i<n;i++)out[i]=map[id[i]];
+ return{lab:out,w,h,count:m}}
+/* 낮은 해상도 칸 지도 → 화면 크기로 부드럽게 키우기 */
+function segment(img,W,H,level){
+ const S=segmentLow(img,level),f=fit(W,H,img.naturalWidth,img.naturalHeight),fw=Math.max(1,Math.round(f.w)),fh=Math.max(1,Math.round(f.h));
+ const best=new Float32Array(fw*fh),lab=new Int32Array(fw*fh);
+ const sm=document.createElement('canvas');sm.width=S.w;sm.height=S.h;const sx=sm.getContext('2d');const id=sx.createImageData(S.w,S.h);
+ const big=document.createElement('canvas');big.width=fw;big.height=fh;const bx=big.getContext('2d',{willReadFrequently:true});bx.imageSmoothingEnabled=true;bx.imageSmoothingQuality='high';
+ for(let r=0;r<S.count;r++){id.data.fill(0);let any=false;for(let i=0;i<S.w*S.h;i++)if(S.lab[i]===r){id.data[i*4+3]=255;any=true}if(!any)continue;
+  sx.putImageData(id,0,0);bx.clearRect(0,0,fw,fh);bx.drawImage(sm,0,0,fw,fh);const a=bx.getImageData(0,0,fw,fh).data;
+  for(let i=0;i<fw*fh;i++){const v=a[i*4+3];if(v>best[i]){best[i]=v;lab[i]=r}}}
+ return{lab,w:fw,h:fh,x:Math.round(f.x),y:Math.round(f.y),count:S.count,f}}
+/* 칸 경계를 굵은 선으로 */
+function edgeMask(G,th){const {lab,w,h}=G,m=new Uint8Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,v=lab[i];if((x<w-1&&lab[i+1]!==v)||(y<h-1&&lab[i+w]!==v))m[i]=1}
+ let o=m;for(let t=0;t<th;t++)o=dilate(o,w,h);return o}
+function maskCanvas(G,m,W,H,color,alpha=255){const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),id=x.createImageData(G.w,G.h);
+ const n=parseInt(color.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;for(let i=0;i<G.w*G.h;i++)if(m[i]){id.data[i*4]=r;id.data[i*4+1]=g;id.data[i*4+2]=b;id.data[i*4+3]=alpha}
+ x.putImageData(id,G.x,G.y);return c}
+/* 점 잇기: 캐릭터 덩어리의 볼록 껍질에서 점 n개 */
+function hullDots(G,n){const pts=[];for(let y=0;y<G.h;y+=2)for(let x=0;x<G.w;x+=2)if(G.lab[y*G.w+x]>0)pts.push([x,y]);
+ if(pts.length<30)return null;pts.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+ const lo=[],up=[];for(const p of pts){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}
+ for(let i=pts.length-1;i>=0;i--){const p=pts[i];while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
+ let hull=lo.slice(0,-1).concat(up.slice(0,-1));if(hull.length<3)return null;
+ // 화면에서 시계 방향, 맨 위 점부터
+ let top=0;hull.forEach((p,i)=>{if(p[1]<hull[top][1])top=i});hull=hull.slice(top).concat(hull.slice(0,top));
+ if(cr(hull[0],hull[1],hull[2])<0)hull=[hull[0]].concat(hull.slice(1).reverse());
+ return resample(hull,n).map(([x,y])=>({x:x+G.x,y:y+G.y}))}
+
+/* 눈동자처럼 아주 진한 부분은 살려서 얼굴이 보이게 */
+function darkMask(img,G){const c=document.createElement('canvas');c.width=G.w;c.height=G.h;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#fff';x.fillRect(0,0,G.w,G.h);x.drawImage(img,0,0,G.w,G.h);
+ const d=x.getImageData(0,0,G.w,G.h).data,n=G.w*G.h,m=new Uint8Array(n);for(let i=0;i<n;i++){const g=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];if(g<62&&G.lab[i]>0)m[i]=1}
+ const {lab,sizes}=components(m,G.w,G.h),lo=n*.00015,hi=n*.02;for(let i=0;i<n;i++)if(m[i]&&(sizes[lab[i]]<lo||sizes[lab[i]]>hi))m[i]=0;return m}
+function orMask(a,b){const o=a.slice();for(let i=0;i<o.length;i++)if(b[i])o[i]=1;return o}
+
+return{all,put,del,fileToData,fit,lineCanvas,dotsOf,segment,edgeMask,maskCanvas,hullDots,darkMask,orMask};
 })();
