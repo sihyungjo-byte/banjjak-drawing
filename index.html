@@ -277,7 +277,7 @@ function starShape(x,y,r,c,rot){ctx.save();ctx.translate(x,y);ctx.rotate(rot);ct
  for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;ctx.lineTo(q*Math.cos(a),q*Math.sin(a))}ctx.closePath();ctx.fill();ctx.restore()}
 function patternSeg(a,b,w){
  const sp=w*1.5,d=Math.hypot(b.x-a.x,b.y-a.y);acc+=d;
- while(acc>=sp){acc-=sp;const t=1-acc/Math.max(d,1e-6),x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+ let guard=0;while(acc>=sp&&guard++<50){acc-=sp;const t=1-acc/Math.max(d,1e-6),x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
   const c=stampN%3===2?tint(color,.45):color,rot=(Math.random()-.5)*.6;
   if(stampN%2)starShape(x,y,w*.75,c,rot);else heartShape(x,y,w*.85,c,rot);stampN++}
 }
@@ -324,7 +324,7 @@ cv.addEventListener('pointerdown',e=>{
  e.preventDefault();cv.setPointerCapture(e.pointerId);snap();
  const p=pt(e);
  if(tool==='fill'){flood(p);beep(380,.12,'triangle');save();return}
- drawing=e.pointerId;last=p;acc=1e9;stampN=0;seg(p,{x:p.x+.1,y:p.y+.1});
+ drawing=e.pointerId;last=p;acc=SIZES[size]*DPR*2.1;stampN=0;seg(p,{x:p.x+.1,y:p.y+.1});
 });
 cv.addEventListener('pointermove',e=>{
  if(e.pointerId!==drawing)return;
