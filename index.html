@@ -90,6 +90,7 @@ body{touch-action:none}.colors{touch-action:pan-x}
 .pcard img{width:100%;aspect-ratio:4/3;background:#fff;border-radius:14px;pointer-events:none}
 .pcard:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.13)}
 .tool{min-height:38px}
+#ver{position:absolute;right:10px;bottom:6px;font-size:13px;color:#7a6aa0;opacity:.7}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -97,6 +98,7 @@ body{touch-action:none}.colors{touch-action:pan-x}
 
 <section id="home" class="scr on">
  <h1>반짝 그림판</h1>
+ <span id="ver">v2.2</span>
  <div class="cards">
   <button class="card c1" id="goFree">
    <svg viewBox="0 0 100 100"><path d="M50 10c24 0 42 16 42 36 0 14-10 18-20 16-8-1-12 5-8 12 4 9-4 16-14 16C26 90 8 72 8 50S26 10 50 10z" fill="#ffb94d" stroke="#3a2c5a" stroke-width="4"/><circle cx="30" cy="40" r="8" fill="#ff5a7a"/><circle cx="50" cy="28" r="8" fill="#4dc3ff"/><circle cx="70" cy="38" r="8" fill="#6bdc5a"/><circle cx="28" cy="62" r="8" fill="#a77bff"/></svg>
@@ -280,6 +282,7 @@ function patternSeg(a,b,w){
  let guard=0;while(acc>=sp&&guard++<50){acc-=sp;const t=1-acc/Math.max(d,1e-6),x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
   const c=stampN%3===2?tint(color,.45):color,rot=(Math.random()-.5)*.6;
   if(stampN%2)starShape(x,y,w*.75,c,rot);else heartShape(x,y,w*.85,c,rot);stampN++}
+ if(acc>=sp)acc=0;
 }
 function seg(a,b){
  const w=SIZES[size]*DPR;
@@ -348,7 +351,13 @@ function saveNow(){clearTimeout(st);if(!stKey||!cv.width)return;try{localStorage
 function save(){stKey=keyOf();clearTimeout(st);st=setTimeout(saveNow,400)}
 function load(){try{const u=localStorage.getItem(keyOf());if(!u)return;const im=new Image();im.onload=()=>ctx.drawImage(im,0,0,cv.width,cv.height);im.src=u}catch(e){}}
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* 새 버전이 올라오면 바로 받아서 한 번 새로고침 */
+if('serviceWorker' in navigator){
+ const had=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;saveNow();location.reload()}});
+}
 document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.colors,.plist'))e.preventDefault()},{passive:false});
 document.addEventListener('dblclick',e=>e.preventDefault());
