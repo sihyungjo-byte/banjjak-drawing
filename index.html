@@ -112,7 +112,7 @@ body{touch-action:none}.colors{touch-action:pan-x}
 
 <section id="home" class="scr on">
  <h1>반짝 그림판</h1>
- <span id="ver">v2.9</span>
+ <span id="ver">v3.0</span>
  <div class="cards">
   <button class="card c1" id="goFree">
    <svg viewBox="0 0 100 100"><path d="M50 10c24 0 42 16 42 36 0 14-10 18-20 16-8-1-12 5-8 12 4 9-4 16-14 16C26 90 8 72 8 50S26 10 50 10z" fill="#ffb94d" stroke="#3a2c5a" stroke-width="4"/><circle cx="30" cy="40" r="8" fill="#ff5a7a"/><circle cx="50" cy="28" r="8" fill="#4dc3ff"/><circle cx="70" cy="38" r="8" fill="#6bdc5a"/><circle cx="28" cy="62" r="8" fill="#a77bff"/></svg>
@@ -232,7 +232,7 @@ $('#goColor').onclick=()=>{beep(700,.1);show('themes')};
 $('#themesBack').onclick=()=>{beep(400,.08);show('home')};
 $('#picsBack').onclick=()=>{beep(400,.08);show('themes')};
 $('#goFree').onclick=()=>{beep(700,.1);startDraw(null)};
-$('#back').onclick=()=>{beep(400,.08);saveNow();show(!mode?'home':mode.photo?'modes':'pics')};
+$('#back').onclick=()=>{beep(400,.08);saveNow();const lb=window.LIVE&&LIVE.back(mode);show(lb||(!mode?'home':mode.photo?'modes':'pics'))};
 
 /* 도구 */
 const toolsEl=$('#tools');
@@ -273,7 +273,7 @@ function resize(){
 }
 new ResizeObserver(resize).observe($('#wrap'));
 
-const keyOf=()=>!mode?'banjjak-free-v1':mode.photo?(mode.play==='trace'||mode.play==='color'?'banjjak-ph-'+mode.photo.id+'-'+mode.play:null):'banjjak-pic-'+mode.pic.id;
+const keyOf=()=>!mode?'banjjak-free-v1':mode.photo?(mode.play==='deco'?(PHOTO.isLineArt(mode.photo.img)?'banjjak-ph-'+mode.photo.id+'-color':null):mode.play==='trace'||mode.play==='color'?'banjjak-ph-'+mode.photo.id+'-'+mode.play:null):'banjjak-pic-'+mode.pic.id;
 function startDraw(m){
  saveNow();mode=m;show('draw');resize();white();hist.length=0;
  const dc=$('#draw').classList;dc.toggle('coloring',!!m);dc.toggle('pcolor',!!(m&&m.play==='color'));dc.toggle('scratch',!!(m&&m.play==='scratch'));dc.toggle('dots0',!!(m&&m.play==='dots'));
@@ -283,6 +283,7 @@ function startDraw(m){
  drawLines();
  if(m&&m.pic){const im=new Image();im.onload=()=>{lineImg=im;drawLines()};im.src=svgURL(m.pic.svg)}
  load();
+ window.LIVE&&LIVE.onStart(m);
 }
 
 /* ===== 내 그림: 사진으로 놀기 ===== */
@@ -313,7 +314,7 @@ $('#pick').onchange=async e=>{const fs=[...e.target.files];e.target.value='';let
  for(const f of fs){try{await PHOTO.put({id:Date.now()+i++,data:await PHOTO.fileToData(f)})}catch(_){}}
  sparkle();renderMine()};
 const MODES=[
- {id:'trace',name:'따라 그리기',bg:'#fff2a8',svg:'<svg viewBox="0 0 120 90"><rect x="6" y="6" width="108" height="78" rx="10" fill="#fff"/><circle cx="60" cy="46" r="26" fill="none" stroke="#c9c2dc" stroke-width="5" stroke-dasharray="6 6"/><path d="M34 46a26 26 0 0 1 26-26" fill="none" stroke="#ff3b4f" stroke-width="6" stroke-linecap="round"/><path d="M78 18l16-10 6 8-16 12z" fill="#ffd400" stroke="#3a2c5a" stroke-width="2"/></svg>'},
+ {id:'deco',name:'꾸미기',bg:'#fff2a8',svg:'<svg viewBox="0 0 120 90"><rect x="6" y="6" width="108" height="78" rx="10" fill="#fff"/><path d="M38 40 l8 -18 l14 12 l14 -12 l8 18 z" fill="#ffd400" stroke="#3a2c5a" stroke-width="3" stroke-linejoin="round"/><circle cx="60" cy="56" r="16" fill="#ffd3e6" stroke="#3a2c5a" stroke-width="3"/><path d="M88 62 l-8 -8a5 5 0 0 1 8 -6 5 5 0 0 1 8 6z" fill="#ff3b4f"/><path d="M24 64l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#8a5cff"/></svg>'},
  {id:'color',name:'색칠하기',bg:'#ffd3e6',svg:'<svg viewBox="0 0 120 90"><rect x="6" y="6" width="108" height="78" rx="10" fill="#fff"/><path d="M60 72 34 46c-8-8-8-21 2-27 8-5 18-2 24 6 6-8 16-11 24-6 10 6 10 19 2 27z" fill="#ff7eb6" stroke="#3a2c5a" stroke-width="4" stroke-linejoin="round"/></svg>'},
  {id:'dots',name:'점 잇기',bg:'#cdeeff',svg:'<svg viewBox="0 0 120 90"><rect x="6" y="6" width="108" height="78" rx="10" fill="#fff"/><path d="M30 64 46 24 74 30 90 62z" fill="none" stroke="#2f8fff" stroke-width="4" stroke-dasharray="2 8" stroke-linecap="round"/><g fill="#3a2c5a"><circle cx="30" cy="64" r="5"/><circle cx="46" cy="24" r="5"/><circle cx="74" cy="30" r="5"/><circle cx="90" cy="62" r="5"/></g><g font-size="12" fill="#ff3b4f" font-family="sans-serif" font-weight="bold"><text x="18" y="80">1</text><text x="38" y="18">2</text><text x="80" y="24">3</text><text x="96" y="78">4</text></g></svg>'},
  {id:'scratch',name:'긁어서 찾기',bg:'#e6dcff',svg:'<svg viewBox="0 0 120 90"><defs><linearGradient id="sg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#ff3b4f"/><stop offset=".33" stop-color="#ffd400"/><stop offset=".66" stop-color="#5fd13a"/><stop offset="1" stop-color="#8a5cff"/></linearGradient></defs><rect x="6" y="6" width="108" height="78" rx="10" fill="url(#sg)"/><path d="M24 60c14-24 30-24 40-8s24 10 34-14" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round"/><path d="M96 16l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#fff"/></svg>'}];
@@ -339,6 +340,7 @@ function photoLayers(fresh){
   else lineImg=PHOTO.maskCanvas(G,PHOTO.edgeMask(G,1),Math.round(W/DPR),Math.round(H/DPR),'#a89bd0',170)}
  else if(mode.play==='color'){base=null;const G=segOf(P);if(!G.lineArt)G.dark=G.dark||PHOTO.darkMask(img,G);if(G.lineArt){const L=PHOTO.inkLayer(img,W,H,'#2b2340',1,Math.round(2.5*DPR));lineImg=c=>{c.drawImage(L.c,0,0);lineMask=L.mask;return false}}
   else lineImg=PHOTO.maskCanvas(G,PHOTO.orMask(PHOTO.edgeMask(G,th),G.dark),Math.round(W/DPR),Math.round(H/DPR),'#2b2340')}
+ else if(mode.play==='deco'){if(PHOTO.isLineArt(img)){const L=PHOTO.inkLayer(img,W,H,'#2b2340',1,0);base=null;lineImg=c=>{c.drawImage(L.c,0,0);return false}}else{base=mk(1);lineImg=null}}
  else if(mode.play==='scratch'){base=mk(1);if(fresh||!cover||cover.width!==W||cover.height!==H){cover=makeCover(W,H);scratchDone=false}
   const cv0=cover;lineImg=c=>{if(!scratchDone)c.drawImage(cv0,0,0);return false}}
  else if(mode.play==='dots'){base=null;const save=lvl;lvl=2;const G=segOf(P);lvl=save;
@@ -490,12 +492,12 @@ let pend=null;
 const end=e=>{if(e.pointerId!==drawing)return;drawing=null;if(pend){const p=pend;pend=null;if(e.type==='pointerup'){if(mode.play==='color'){snap();flood(p);beep(380,.12,'triangle');save()}else autoPart(p)}return}if(mode&&mode.play==='scratch'){scratchCheck();return}save()};
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 
-$('#undo').onclick=()=>{const s=hist.pop();if(!s){beep(200,.08,'triangle');return}
+$('#undo').onclick=()=>{if(mode&&mode.play==='deco'){LIVE.decoUndo();return}const s=hist.pop();if(!s){beep(200,.08,'triangle');return}
  if(s.width===cv.width&&s.height===cv.height)ctx.putImageData(s,0,0);beep(450,.07);save()};
 
 /* 휴지통: 꾹 누르기 */
 let tt;const tr=$('#trash');
-tr.addEventListener('pointerdown',()=>{tr.classList.add('hold');tt=setTimeout(()=>{if(mode&&(mode.play==='scratch'||mode.play==='dots')){photoLayers(true);white();drawLines();$('#yay').classList.remove('on')}else{snap();white();save()}beep(260,.25,'sawtooth',.08);setTimeout(()=>beep(800,.12),120);tr.classList.remove('hold')},700)});
+tr.addEventListener('pointerdown',()=>{tr.classList.add('hold');tt=setTimeout(()=>{if(mode&&mode.play==='deco'){LIVE.decoClear()}else if(mode&&(mode.play==='scratch'||mode.play==='dots')){photoLayers(true);white();drawLines();$('#yay').classList.remove('on')}else{snap();white();save()}beep(260,.25,'sawtooth',.08);setTimeout(()=>beep(800,.12),120);tr.classList.remove('hold')},700)});
 ['pointerup','pointerleave','pointercancel'].forEach(v=>tr.addEventListener(v,()=>{clearTimeout(tt);tr.classList.remove('hold')}));
 
 /* 자동 저장 (그림마다 따로) */
@@ -515,7 +517,10 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('touchmove',e=>{if(!e.target.closest('.colors,.plist'))e.preventDefault()},{passive:false});
 document.addEventListener('dblclick',e=>e.preventDefault());
 document.addEventListener('gesturestart',e=>e.preventDefault());
+window.BJ={get mode(){return mode},startDraw,show,beep,sparkle,pop,saveNow,cv,lv,
+ clearPaper(){stKey=null;hist.length=0;white()},cheerSound(){sparkle();setTimeout(()=>beep(1046,.18),300)}};
 }
 </script>
+<script src="live.js"></script>
 </body>
 </html>
