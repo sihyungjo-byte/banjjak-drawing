@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#2b2d6e">
+<meta name="color-scheme" content="only light">
+<title>반짝 추억지도</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Jua","Noto Sans KR","Apple SD Gothic Neo",sans-serif;background:#1d1f5a;color:#2b2d4e;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font-family:inherit;border:0;cursor:pointer}
+#stage{position:fixed;inset:0}
+#globe,#svgv,#leaf{position:absolute;inset:0;width:100%;height:100%}
+#globe{background:radial-gradient(circle at 50% 45%,#3b3f9a 0,#23256b 55%,#14153f 100%)}
+#svgv{background:linear-gradient(#bfe6ff,#9fd6fb)}
+#leaf{background:#cfe9f7}
+.hide{display:none!important}
+/* 위 막대 */
+#top{position:fixed;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 12px 0;pointer-events:none;z-index:1000}
+#top>*{pointer-events:auto}
+.rb{width:64px;height:64px;border-radius:22px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.18);font-size:34px;display:flex;align-items:center;justify-content:center}
+.rb:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+#title{flex:1;min-width:0;text-align:center;font-size:clamp(18px,5.4vw,28px);line-height:1.15;font-weight:700;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.light #title{color:#2b2d6e;text-shadow:0 2px 0 #fff}
+#stars{min-width:86px;height:56px;border-radius:28px;background:#fff7c2;font-size:26px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 14px;box-shadow:0 4px 0 rgba(0,0,0,.18);color:#8a5a00}
+#gear{width:44px;height:44px;border-radius:16px;font-size:22px;background:rgba(255,255,255,.6)}
+#add{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 18px);width:92px;height:92px;border-radius:50%;background:linear-gradient(#ff8fb8,#ff5a8a);color:#fff;font-size:44px;box-shadow:0 6px 0 #c23a68;z-index:1000}
+#add:active{transform:translateY(4px);box-shadow:0 2px 0 #c23a68}
+#add small{position:absolute;right:-2px;top:-2px;background:#fff;color:#ff5a8a;border-radius:50%;width:34px;height:34px;font-size:30px;line-height:32px;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+#hint{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 86px);width:max-content;max-width:92vw;transform:translateX(-50%);background:rgba(255,255,255,.88);border-radius:20px;padding:8px 18px;font-size:20px;z-index:999;pointer-events:none;white-space:normal;text-align:center;transition:opacity .6s}
+#attr{position:fixed;left:6px;bottom:calc(env(safe-area-inset-bottom) + 4px);font-size:11px;color:rgba(255,255,255,.75);z-index:998;pointer-events:none}
+.light #attr{color:rgba(0,0,0,.55)}
+/* SVG 지도 */
+#svgv path.rg{stroke:#fff;stroke-width:2.2;vector-effect:non-scaling-stroke;transition:fill .3s}
+#svgv path.ctx{fill:#e9e2cf;stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke}
+#svgv text{font-family:inherit;text-anchor:middle;dominant-baseline:central;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round;fill:#2b2d4e}
+/* 레플릿 사진 핀 */
+.pin{width:64px;height:64px;border-radius:50%;border:5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35);overflow:hidden;background:#fff}
+.pin img{width:100%;height:100%;object-fit:cover;display:block}
+.pin b{position:absolute;right:-8px;top:-8px;background:#ff5a8a;color:#fff;border-radius:14px;min-width:28px;height:28px;font-size:16px;line-height:28px;text-align:center;padding:0 6px;border:2px solid #fff}
+.leaflet-container{font-family:inherit}
+.leaflet-control-attribution{font-size:11px}
+/* 시트 */
+.sheet{position:fixed;inset:0;background:rgba(20,20,50,.55);z-index:2000;display:flex;align-items:center;justify-content:center;padding:12px}
+.card{background:#fffdf6;border-radius:28px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);touch-action:pan-y;user-select:text;-webkit-user-select:text}
+.card h2{margin:4px 0 12px;font-size:26px;text-align:center}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.row label{font-size:18px;min-width:56px}
+.card input,.card textarea{font:inherit;font-size:20px;padding:10px 12px;border-radius:14px;border:2px solid #e4dcc4;background:#fff;flex:1;min-width:0}
+.card textarea{min-height:70px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:28px;width:56px;height:56px;border-radius:18px;background:#f2ecd9}
+.chip.on{background:#ffd23f;box-shadow:inset 0 0 0 3px #e0a800}
+.btn{font-size:21px;padding:12px 18px;border-radius:18px;background:#f2ecd9;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.btn.go{background:#5bd96b;color:#fff;box-shadow:0 3px 0 #2f9c3f}
+.btn.blue{background:#3fa9f5;color:#fff;box-shadow:0 3px 0 #1d73b3}
+.btn.red{background:#ff5a5f;color:#fff;box-shadow:0 3px 0 #b8282d}
+.btn:active{transform:translateY(2px);box-shadow:none}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:14px;flex:none}
+.loc{font-size:19px;padding:10px 14px;border-radius:14px;background:#eef7ff;flex:1}
+.loc.no{background:#fff0f0}
+.results button{display:block;width:100%;text-align:left;font-size:18px;padding:10px;border-radius:12px;background:#fff;margin:4px 0;border:2px solid #eee}
+/* 추억 카드 보기 */
+#view .card{padding:0;overflow:hidden;display:flex;flex-direction:column;max-width:900px;height:100%;max-height:640px;user-select:none;-webkit-user-select:none}
+#vimgw{position:relative;flex:1;background:#222;min-height:0}
+#vimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.85);font-size:32px}
+#vprev{left:10px}#vnext{right:10px}
+#vclose{position:absolute;right:10px;top:10px;width:56px;height:56px;border-radius:50%;background:#fff;font-size:28px}
+#vcount{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);color:#fff;font-size:18px;background:rgba(0,0,0,.4);border-radius:12px;padding:2px 10px}
+#vinfo{padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#vkind{font-size:44px}
+#vtxt{flex:1;min-width:150px}
+#vplace{font-size:24px;font-weight:700}
+#vdate{font-size:17px;color:#7a7360}
+#vnote{font-size:18px;margin-top:2px;white-space:pre-wrap}
+.hold{position:relative;overflow:hidden}
+.hold i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(0,0,0,.2)}
+/* 지도에서 찍기 */
+#pick{position:fixed;inset:0;z-index:2500;background:#cfe9f7}
+#pmap{position:absolute;inset:0}
+#pcross{position:absolute;left:50%;top:50%;transform:translate(-50%,-100%);font-size:58px;pointer-events:none;z-index:600;filter:drop-shadow(0 3px 2px rgba(0,0,0,.35))}
+#pbar{position:absolute;left:0;right:0;top:0;z-index:700;display:flex;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 10px 10px;background:rgba(255,253,246,.95);align-items:center;flex-wrap:wrap}
+#pbar input{font:inherit;font-size:19px;padding:10px;border-radius:14px;border:2px solid #e4dcc4;flex:1;min-width:120px}
+#pres{position:absolute;left:10px;right:10px;top:84px;z-index:710;max-height:50%;overflow:auto}
+#pbot{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 16px);z-index:700;display:flex;justify-content:center;gap:12px}
+/* 별 폭죽 */
+.burst{position:fixed;font-size:40px;z-index:3000;pointer-events:none;animation:fly 1.2s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) scale(.4) rotate(360deg);opacity:0}}
+#big{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);font-size:120px;z-index:3000;pointer-events:none;animation:pop 1.3s ease-out forwards}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.2)}30%{transform:translate(-50%,-50%) scale(1.2)}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+#busy{position:fixed;inset:0;z-index:4000;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;color:#fff;font-size:26px}
+@media (max-width:480px){.rb{width:52px;height:52px;border-radius:18px;font-size:28px}#stars{min-width:0;height:48px;font-size:22px;padding:0 10px}#gear{width:38px;height:38px;font-size:19px}#top{gap:7px;padding-left:8px;padding-right:8px}#add{width:80px;height:80px;font-size:38px}}
+#title small{display:block;font-size:.62em;opacity:.85}
+</style>
+</head>
+<body>
+<div id="stage">
+ <canvas id="globe"></canvas>
+ <svg id="svgv" class="hide"></svg>
+ <div id="leaf" class="hide"></div>
+</div>
+<div id="top">
+ <button class="rb hide" id="up" aria-label="위로">⬆️</button>
+ <button class="rb hide" id="home" aria-label="지구">🌏</button>
+ <div id="title">지구</div>
+ <div id="stars">⭐ <span id="nstar">0</span></div>
+ <button id="gear" aria-label="설정(꾹 누르기)">⚙️</button>
+</div>
+<button id="add" aria-label="사진 넣기">📷<small>+</small></button>
+<div id="hint">손가락으로 지구를 돌려 봐요</div>
+<div id="attr"></div>
+<input type="file" id="file" accept="image/*" multiple class="hide">
+<input type="file" id="bfile" class="hide">
+
+<!-- 사진 넣기 -->
+<div class="sheet hide" id="addsheet"><div class="card">
+ <h2>📷 추억 넣기</h2>
+ <div class="thumbs" id="athumbs"></div>
+ <div class="row"><label>장소</label><input id="aplace" placeholder="예: 한강 놀이터"></div>
+ <div class="row"><label>날짜</label><input id="adate" type="date"></div>
+ <div class="row"><label>종류</label><div class="chips" id="akind"></div></div>
+ <div class="row"><label>위치</label><div class="loc" id="aloc"></div></div>
+ <div class="row"><button class="btn blue" id="apick">🗺️ 지도에서 찍기</button></div>
+ <div class="row"><label>메모</label><textarea id="anote" placeholder="그날 있었던 일 (어른이 적어 주세요)"></textarea></div>
+ <div class="row" style="justify-content:flex-end"><button class="btn" id="acancel">그만</button><button class="btn go" id="asave">⭐ 저장</button></div>
+</div></div>
+
+<!-- 추억 보기 -->
+<div class="sheet hide" id="view"><div class="card">
+ <div id="vimgw"><img id="vimg" alt=""><button class="nav" id="vprev">◀</button><button class="nav" id="vnext">▶</button><button id="vclose">✖</button><div id="vcount"></div></div>
+ <div id="vinfo"><div id="vkind"></div><div id="vtxt"><div id="vplace"></div><div id="vdate"></div><div id="vnote"></div></div>
+  <button class="btn" id="vedit">✏️</button><button class="btn red hold" id="vdel">🗑️<i></i></button></div>
+</div></div>
+
+<!-- 지도에서 찍기 -->
+<div id="pick" class="hide">
+ <div id="pmap"></div><div id="pcross">📍</div>
+ <div id="pbar"><input id="pq" placeholder="장소 이름으로 찾기"><button class="btn blue" id="pgo">🔍</button><button class="btn" id="pme">📡 지금 여기</button></div>
+ <div id="pres" class="results"></div>
+ <div id="pbot"><button class="btn" id="pcancel">그만</button><button class="btn go" id="pok">📍 여기예요!</button></div>
+</div>
+
+<!-- 설정 -->
+<div class="sheet hide" id="setsheet"><div class="card">
+ <h2>⚙️ 어른 메뉴</h2>
+ <div class="row"><button class="btn blue" id="bexp">💾 백업 파일 만들기</button><button class="btn" id="bimp">📂 백업 불러오기</button></div>
+ <p id="binfo" style="font-size:17px"></p>
+ <p style="font-size:15px;color:#7a7360;line-height:1.5">사진은 이 기기 안에만 저장돼요. 브라우저 데이터를 지우거나 기기를 바꾸면 사라지니 가끔 백업 파일을 만들어 PC에 보관해 주세요.<br>
+ 지도 자료: Natural Earth(퍼블릭 도메인), 통계청 행정구역 경계(southkorea-maps), © OpenStreetMap 기여자</p>
+ <div class="row" style="justify-content:flex-end"><button class="btn" id="setclose">닫기</button></div>
+</div></div>
+<div id="busy" class="hide">잠깐만요…</div>
+
+<script src="vendor/d3-array.min.js"></script>
+<script src="vendor/d3-geo.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+<script>
+if('serviceWorker' in navigator){
+ const had=!!navigator.serviceWorker.controller;let reloaded=false;
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update()}).catch(()=>{});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+}
+</script>
+</body>
+</html>
