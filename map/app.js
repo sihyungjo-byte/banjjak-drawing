@@ -9,11 +9,11 @@ const PROV={'11':['서울','🏙️'],'21':['부산','🌊'],'22':['대구','�
  '31':['경기','🏰'],'32':['강원','⛰️'],'33':['충북','🌽'],'34':['충남','🌾'],'35':['전북','🍚'],'36':['전남','🍵'],'37':['경북','🏯'],'38':['경남','🚢'],'39':['제주','🍊']};
 const PROVFULL={'32':'강원특별자치도','35':'전북특별자치도'};
 // 나라 이름(자주 가는 곳 위주, 나머지는 영어 이름)
-const KO={'410':'우리나라','408':'북한','392':'일본','156':'중국','158':'대만','344':'홍콩','446':'마카오','704':'베트남','764':'태국','608':'필리핀','458':'말레이시아','702':'싱가포르','360':'인도네시아',
+let KO={};const KO_SHORT={'410':'우리나라','408':'북한','392':'일본','156':'중국','158':'대만','792':'터키','344':'홍콩','446':'마카오','704':'베트남','764':'태국','608':'필리핀','458':'말레이시아','702':'싱가포르','360':'인도네시아',
  '116':'캄보디아','418':'라오스','104':'미얀마','496':'몽골','356':'인도','462':'몰디브','316':'괌','580':'사이판(북마리아나)','585':'팔라우','036':'호주','554':'뉴질랜드','242':'피지',
  '840':'미국','124':'캐나다','484':'멕시코','076':'브라질','032':'아르헨티나','152':'칠레','604':'페루','826':'영국','250':'프랑스','276':'독일','380':'이탈리아','724':'스페인',
  '620':'포르투갈','756':'스위스','040':'오스트리아','528':'네덜란드','056':'벨기에','208':'덴마크','752':'스웨덴','578':'노르웨이','246':'핀란드','352':'아이슬란드','372':'아일랜드',
- '203':'체코','348':'헝가리','616':'폴란드','300':'그리스','792':'튀르키예','643':'러시아','818':'이집트','784':'아랍에미리트','682':'사우디아라비아','634':'카타르','376':'이스라엘',
+ '203':'체코','348':'헝가리','616':'폴란드','300':'그리스','643':'러시아','818':'이집트','784':'아랍에미리트','682':'사우디아라비아','634':'카타르','376':'이스라엘',
  '710':'남아공','404':'케냐','504':'모로코','398':'카자흐스탄','860':'우즈베키스탄','191':'크로아티아','010':'남극'};
 
 let W50,W110,PROVS,GUS,mems=[],imgCache={},thumbBmp={};
@@ -43,11 +43,12 @@ function classify(lat,lng){
   return {country:KR,prov:prov.properties.code,gu:gu&&gu.properties.code}}
  let c=W50.find(f=>d3.geoContains(f,p))||nearest(W50,p,0.12);
  return {country:c?String(c.id):'',prov:null,gu:null}}
-const countryName=id=>{if(KO[id])return KO[id];const f=W50.find(x=>String(x.id)===id);return f?f.properties.name:'어딘가'};
+const countryName=id=>{id=String(id);if(KO[id])return KO[id];const f=W50.find(x=>String(x.id)===id);return f?(KO['x'+f.properties.name]||f.properties.name):'어딘가'};
 
 /* ---------- 시작 ---------- */
 async function boot(){
- const [w50,w110,kp,sg]=await Promise.all(['data/world-50m.json','data/world-110m.json','data/kr-prov.json','data/seoul-gu.json'].map(u=>fetch(u).then(r=>r.json())));
+ const [w50,w110,kp,sg,ko]=await Promise.all(['data/world-50m.json','data/world-110m.json','data/kr-prov.json','data/seoul-gu.json','data/ko-names.json'].map(u=>fetch(u).then(r=>r.json())));
+ KO=Object.assign(ko,KO_SHORT);
  W50=topojson.feature(w50,w50.objects.countries).features.filter(f=>f.id!=null||f.properties.name);
  W50.forEach(f=>{if(f.id==null)f.id='x'+f.properties.name});
  W110=topojson.feature(w110,w110.objects.countries).features;
@@ -101,6 +102,9 @@ function visitedColors(key){const order=[];[...mems].sort((a,b)=>a.created-b.cre
 function groupBy(key){const g={};for(const m of mems){const k=m[key];if(!k)continue;(g[k]=g[k]||[]).push(m)}for(const k in g)g[k].sort((a,b)=>b.date.localeCompare(a.date));return g}
 
 /* ---------- 1. 지구본 (canvas) ---------- */
+// 지구본에 늘 보이는 나라 이름 자리 (우리나라는 제주 아래 바다 쪽, 일본은 오른쪽 바다 쪽에 써서 겹치지 않게)
+const GLABEL={'410':[127.6,31.6],'392':[139.5,41.8],'156':[103,34],'840':[-99,39],'704':[107.5,13.5],'484':[-102,23.5],'643':[96,62],'124':[-102,58],'276':[10.4,51.2],'250':[2.4,46.6],'792':[35,39.2]};
+let gHits=[];
 const cv=$('globe'),cx=cv.getContext('2d');let gW,gH,dpr,gk=1,rot=[-127.8,-34,0],gdirty=true,moving=false,vel=[0,0];
 const proj=d3.geoOrthographic().clipAngle(90).precision(.6);
 const STARS=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()*1.6+.4]);
@@ -123,22 +127,22 @@ function drawGlobe(){
  const kr=W50.find(f=>String(f.id)===KR);cx.strokeStyle='#ff5a8a';cx.lineWidth=2.5;cx.beginPath();path(kr);cx.stroke();
  // 나라별 사진 동그라미 + 이름
  const center=proj.invert([gW/2,gH/2+30]);const grp=groupBy('country');
- cx.textAlign='center';cx.textBaseline='middle';
- const labels=new Set([KR,...Object.keys(grp)]);const placed=[],boxes=[];
+ cx.textAlign='center';cx.textBaseline='middle';gHits=[];
+ const labels=new Set([KR,...Object.keys(grp),...Object.keys(GLABEL)]);const placed=[],boxes=[];
  for(const id of labels){const list=grp[id];let ll;
-  if(list){ll=[d3.mean(list,m=>m.lng),d3.mean(list,m=>m.lat)]}else ll=[127.8,36.3];
+  if(list){ll=[d3.mean(list,m=>m.lng),d3.mean(list,m=>m.lat)]}else ll=GLABEL[id]||GLABEL[KR];
   if(d3.geoDistance(ll,center)>1.45)continue;let [x,y]=proj(ll);const r=Math.max(18,Math.min(34,10+gk*8));
   // 가까운 나라끼리 겹치지 않게 옆으로 비킴
-  for(let tries=0;tries<6&&placed.some(q=>Math.hypot(q[0]-x,q[1]-y)<2*r+8);tries++)x+=(tries%2?-1:1)*(2*r+10)*(tries+1);
-  placed.push([x,y]);
-  if(list){const b=thumbBmp[list[0].id];
+  if(list){for(let tries=0;tries<6&&placed.some(q=>Math.hypot(q[0]-x,q[1]-y)<2*r+8);tries++)x+=(tries%2?-1:1)*(2*r+10)*(tries+1);
+   placed.push([x,y])}
+  if(list){gHits.push([x-r,y-2*r-6,x+r,y,id]);const b=thumbBmp[list[0].id];
    cx.save();cx.beginPath();cx.arc(x,y-r-6,r,0,7);cx.fillStyle='#fff';cx.shadowColor='rgba(0,0,0,.4)';cx.shadowBlur=6;cx.fill();cx.restore();
    cx.save();cx.beginPath();cx.arc(x,y-r-6,r-4,0,7);cx.clip();if(b){const sc=Math.max((2*r)/b.width,(2*r)/b.height);cx.drawImage(b,x-b.width*sc/2,y-r-6-b.height*sc/2,b.width*sc,b.height*sc)}else{cx.fillStyle='#ffd23f';cx.fill()}cx.restore();
    cx.beginPath();cx.moveTo(x-6,y-10);cx.lineTo(x+6,y-10);cx.lineTo(x,y);cx.fillStyle='#fff';cx.fill();
    if(list.length>1){cx.fillStyle='#ff5a8a';cx.beginPath();cx.arc(x+r*.75,y-2*r,12,0,7);cx.fill();cx.fillStyle='#fff';cx.font='bold 15px sans-serif';cx.fillText(list.length,x+r*.75,y-2*r+1)}
   }
-  cx.font='bold 17px "Jua",sans-serif';const tw=cx.measureText(countryName(id)).width;const bx=[x-tw/2,y+2,x+tw/2,y+22];
-  if(boxes.some(q=>bx[0]<q[2]&&bx[2]>q[0]&&bx[1]<q[3]&&bx[3]>q[1]))continue;boxes.push(bx);cx.lineWidth=4;cx.strokeStyle='rgba(20,30,80,.75)';cx.strokeText(countryName(id),x,y+12);cx.fillStyle='#fff';cx.fillText(countryName(id),x,y+12);
+  const fz=Math.round(Math.min(24,13+gk*3));cx.font=`bold ${fz}px "Jua",sans-serif`;const tw=cx.measureText(countryName(id)).width;const ly=list?y+12:y;const bx=[x-tw/2,ly-fz/2-1,x+tw/2,ly+fz/2+1];
+  if(boxes.some(q=>bx[0]<q[2]&&bx[2]>q[0]&&bx[1]<q[3]&&bx[3]>q[1]))continue;boxes.push(bx);gHits.push([bx[0]-6,bx[1]-6,bx[2]+6,bx[3]+6,id]);cx.lineWidth=4;cx.strokeStyle='rgba(20,30,80,.75)';cx.strokeText(countryName(id),x,ly);cx.fillStyle='#fff';cx.fillText(countryName(id),x,ly);
  }
 }
 (function loop(){const v=cur();
@@ -170,13 +174,18 @@ function setZoom(k,mid){lastMid=mid;if(cur().t==='globe'){gk=Math.max(.6,Math.mi
 // 크게 벌리면 가운데 지역으로 쑥, 작게 오므리면 한 단계 위로
 function afterPinch(){const v=cur();moving=false;gdirty=true;
  const mid=lastMid||[innerWidth/2,innerHeight/2];
- if(v.t==='globe'){if(gk>3.2){const ll=proj.invert(mid);const f=ll&&(W50.find(f=>d3.geoContains(f,ll))||nearest(W50,ll,0.06));gk=1.4;if(f)enterCountry(f)}return}
+ if(v.t==='globe'){if(gk>3.2){const f=globeHit(mid[0],mid[1],40);gk=1.4;if(f)enterCountry(f)}return}
  if(svK<.72){up();return}
  if(svK>2.6){const el=document.elementFromPoint(mid[0],mid[1]);if(el&&el.dataset&&el.dataset.code){enterCode(el)}}}
 function doTap(t){const v=cur();
- if(v.t==='globe'){const ll=proj.invert([t.x,t.y]);if(!ll||d3.geoDistance(ll,proj.invert([gW/2,gH/2+30]))>1.55)return;
-  const f=W50.find(f=>d3.geoContains(f,ll));if(f){flash(t.x,t.y);enterCountry(f)}return}
+ if(v.t==='globe'){const f=globeHit(t.x,t.y,26);if(f){flash(t.x,t.y);enterCountry(f)}return}
  const el=document.elementFromPoint(t.x,t.y);if(el&&el.dataset&&el.dataset.code){flash(t.x,t.y);enterCode(el)}}
+// 톡 누른 곳 찾기: 이름표·사진 → 우리나라 근처(작아서 잘 못 맞힘) → 그 자리 나라
+function globeHit(x,y,krPx){const byId=id=>W50.find(f=>String(f.id)===String(id));
+ for(const h of gHits)if(x>=h[0]&&x<=h[2]&&y>=h[1]&&y<=h[3])return byId(h[4]);
+ const c=proj.invert([gW/2,gH/2+30]),ll=proj.invert([x,y]);if(!ll||d3.geoDistance(ll,c)>1.55)return null;
+ const kc=[127.8,36.4];if(d3.geoDistance(kc,c)<1.4){const [kx,ky]=proj(kc);if(Math.hypot(kx-x,ky-y)<krPx*Math.max(1,gk*.8))return byId(KR)}
+ return W50.find(f=>d3.geoContains(f,ll))||null}
 function enterCode(el){const c=el.dataset.code,k=el.dataset.kind;if(k==='prov')enterProv(c);else if(k==='gu')enterGu(c);else{const f=W50.find(x=>String(x.id)===c);if(f)enterCountry(f)}}
 function flash(x,y){for(let i=0;i<5;i++)burst(x,y,'✨',60)}
 
@@ -190,7 +199,8 @@ async function drawSVG(which){
  const proj2=d3.geoMercator().fitExtent([[24,96],[w-24,h-24]],{type:'FeatureCollection',features:feats});const path=d3.geoPath(proj2);
  svG=el('g',{},sv);
  // 주변 나라(우리나라 보기에서만)
- if(which==='korea'){const ctx=['408','392','156','643'];for(const f of W50.filter(f=>ctx.includes(String(f.id)))){const p=el('path',{d:path(f),class:'ctx','data-code':String(f.id),'data-kind':'country'},svG)}}
+ if(which==='korea'){const ctx=['408','392','156','643'];for(const f of W50.filter(f=>ctx.includes(String(f.id)))){const p=el('path',{d:path(f),class:'ctx','data-code':String(f.id),'data-kind':'country'},svG)}
+  for(const [id,ll] of [['408',[127,39.9]],['156',[118.3,36.6]],['392',[133.3,34.6]]]){const [x,y]=proj2(ll);if(x<0||x>w||y<90||y>h)continue;const t=el('text',{x,y,'font-size':Math.max(14,Math.min(22,Math.min(w,h)/30)),class:'ctxt'},svG);t.textContent=countryName(id)}}
  const col=visitedColors(key),grp=groupBy(key);
  for(const f of feats){const c=f.properties.code;el('path',{d:path(f),class:'rg',fill:col[c]||'#fffaf0','data-code':c,'data-kind':key},svG)}
  // 이름·그림
@@ -212,24 +222,45 @@ async function drawSVG(which){
  applySV()}
 
 /* ---------- 4. 실제 지도 (OpenStreetMap) ---------- */
-let LM,markLayer,outline,realStartZoom=0,realBusy=false;
-function newTiles(){return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자'})}
-function featBounds(f){const b=d3.geoBounds(f);let [[w,s],[e,n]]=b;if(e<w){ // 날짜변경선을 넘는 나라(러시아·피지 등)
- w=-180;e=180}return L.latLngBounds([s,w],[n,e])}
-function showReal(v){$('title').textContent=v.title;
- if(!LM){LM=L.map('leaf',{zoomControl:false,worldCopyJump:true,attributionControl:true});newTiles().addTo(LM);markLayer=L.layerGroup().addTo(LM);
-  LM.on('zoomend',()=>{if(realBusy||cur().t!=='real')return;if(LM.getZoom()<=realStartZoom-2)up()})}
- setTimeout(()=>{LM.invalidateSize();realBusy=true;
-  if(outline){outline.remove();outline=null}if(v.feat)outline=L.geoJSON(v.feat,{interactive:false,style:{color:'#ff5a8a',weight:4,dashArray:'8 8',fill:false}}).addTo(LM);
-  if(v.center)LM.setView(v.center,v.zoom||16,{animate:false});else LM.fitBounds(featBounds(v.feat),{padding:[30,30],animate:false});
-  realStartZoom=LM.getZoom();setTimeout(()=>realBusy=false,400);drawMarkers()},30);
- if(!navigator.onLine)hint('실제 지도는 인터넷이 필요해요')}
-async function drawMarkers(){if(!markLayer)return;markLayer.clearLayers();
+// OpenFreeMap(무료, 키 없음, OSM 자료) 벡터 지도. 지명은 한글 이름(name:ko)을 먼저, 없으면 현지 이름
+const STYLE='https://tiles.openfreemap.org/styles/liberty';let styleP=null;
+function koStyle(){return styleP||(styleP=fetch(STYLE).then(r=>r.json()).then(st=>{
+ for(const l of st.layers){const tf=l.layout&&l.layout['text-field'];if(tf&&JSON.stringify(tf).includes('"name'))l.layout['text-field']=['coalesce',['get','name:ko'],['get','name']]}
+ return st}).catch(e=>{styleP=null;throw e}))}
+async function mkMap(container){const style=await koStyle();
+ const m=new maplibregl.Map({container,style,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false,touchPitch:false,maxPitch:0,
+  localIdeographFontFamily:'"Noto Sans KR","Samsung Sans","Malgun Gothic",sans-serif'});
+ m.touchZoomRotate.disableRotation();m.keyboard.disableRotation&&m.keyboard.disableRotation();
+ await new Promise(ok=>m.once('load',ok));return m}
+// 나라 전체가 아닌 아이에게 익숙한 범위로 보여줄 곳 (해외 영토·날짜변경선)
+const BOUNDS={'840':[-125,24,-66,50],'643':[27,41,190,78],'250':[-5,41,10,51.5],'528':[3,50.7,7.3,53.6],'620':[-9.6,36.9,-6.1,42.2],'554':[166,-47.5,179,-34],'724':[-9.5,35.8,4.4,43.9],'578':[4.5,57.8,31.5,71.3],'036':[112,-44,154,-10],'152':[-76,-56,-66,-17.5]};
+function crosses(f){const [[w],[e]]=d3.geoBounds(f);return e<w}
+function featBounds(f){const id=String(f.id);if(BOUNDS[id]){const b=BOUNDS[id];return [[b[0],b[1]],[b[2],b[3]]]}
+ let [[w,s],[e,n]]=d3.geoBounds(f);if(e<w)e+=360;return [[w,s],[e,n]]}
+// 테두리 선: 날짜변경선에서 잘린 가장자리는 그리지 않음(가로 줄무늬 방지)
+function outlineLines(f){const sh=crosses(f);const lines=[];const g=f.geometry;const polys=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];
+ const edge=x=>Math.abs(Math.abs(x)-180)<1e-6;
+ for(const poly of polys)for(const ring of poly){let cur=[];for(let i=0;i<ring.length;i++){const p=[sh&&ring[i][0]<0?ring[i][0]+360:ring[i][0],ring[i][1]];
+   if(i>0&&edge(ring[i][0])&&edge(ring[i-1][0])){if(cur.length>1)lines.push(cur);cur=[p];continue}cur.push(p)}if(cur.length>1)lines.push(cur)}
+ return {type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:lines}}}
+let LM,LMp=null,marks=[],realStartZoom=0,realBusy=false;
+function getLM(){return LMp||(LMp=mkMap('leaf').then(m=>{LM=m;
+  m.addSource('outline',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  m.addLayer({id:'outline',type:'line',source:'outline',paint:{'line-color':'#ff5a8a','line-width':4,'line-dasharray':[2,2]}});
+  m.on('zoomend',()=>{if(realBusy||cur().t!=='real')return;if(m.getZoom()<=realStartZoom-2)up()});return m}).catch(e=>{LMp=null;throw e}))}
+async function showReal(v){$('title').textContent=v.title;let m;
+ try{m=await getLM()}catch(e){hint('실제 지도는 인터넷이 필요해요');return}
+ if(cur()!==v)return;m.resize();realBusy=true;
+ m.getSource('outline').setData(v.feat?outlineLines(v.feat):{type:'FeatureCollection',features:[]});
+ if(v.center)m.jumpTo({center:[v.center[1],v.center[0]],zoom:v.zoom||16});else m.fitBounds(featBounds(v.feat),{padding:40,animate:false});
+ realStartZoom=m.getZoom();setTimeout(()=>realBusy=false,500);drawMarkers()}
+async function drawMarkers(){if(!LM)return;marks.forEach(k=>k.remove());marks=[];
  // 아주 가까운 추억은 한 핀으로
  const groups=[];for(const m of [...mems].sort((a,b)=>b.date.localeCompare(a.date))){const g=groups.find(g=>Math.abs(g.lat-m.lat)<.0004&&Math.abs(g.lng-m.lng)<.0005);if(g)g.list.push(m);else groups.push({lat:m.lat,lng:m.lng,list:[m]})}
- for(const g of groups){const u=await imgURL(g.list[0].imgs[0],true);
-  const icon=L.divIcon({className:'',html:`<div class="pin"><img src="${u}"></div>${g.list.length>1?`<b>${g.list.length}</b>`:''}`,iconSize:[64,64],iconAnchor:[32,32]});
-  L.marker([g.lat,g.lng],{icon}).on('click',()=>openView(g.list.map(m=>m.id))).addTo(markLayer)}}
+ for(const g of groups){const u=await imgURL(g.list[0].imgs[0],true);const el=document.createElement('div');el.className='pinw';
+  el.innerHTML=`<div class="pin"><img src="${u}"></div>${g.list.length>1?`<b>${g.list.length}</b>`:''}`;
+  el.addEventListener('click',e=>{e.stopPropagation();openView(g.list.map(m=>m.id))});
+  marks.push(new maplibregl.Marker({element:el}).setLngLat([g.lng,g.lat]).addTo(LM))}}
 
 /* ---------- 추억 보기 ---------- */
 let vList=[],vMi=0,vPi=0;
@@ -276,7 +307,7 @@ function openAdd(nw,edit,replace){
  locText();openOv('addsheet',replace)}
 function locText(){const l=$('aloc');if(draft.lat==null){l.className='loc no';l.textContent='아직 위치가 없어요 → 지도에서 찍어 주세요';$('apick').textContent='🗺️ 지도에서 찍기';return}
  const r=classify(draft.lat,draft.lng);l.className='loc';l.textContent=(draft.auto?'📸 사진 위치 찾음: ':'📍 ')+regionName(r);$('apick').textContent='🗺️ 위치 고치기'}
-$('apick').onclick=()=>{let c=null;if(draft.lat!=null)c=[draft.lat,draft.lng];else if(cur().t==='real'&&LM)c=LM.getCenter();openPick(c,p=>{if(p){draft.lat=p.lat;draft.lng=p.lng;draft.auto=false;if(p.name&&!$('aplace').value)$('aplace').value=p.name}locText()})};
+$('apick').onclick=()=>{let c=null;if(draft.lat!=null)c=[draft.lat,draft.lng];else if(cur().t==='real'&&LM){const q=LM.getCenter();c=[q.lat,q.lng]}openPick(c,p=>{if(p){draft.lat=p.lat;draft.lng=p.lng;draft.auto=false;if(p.name&&!$('aplace').value)$('aplace').value=p.name}locText()})};
 $('acancel').onclick=()=>history.back();
 $('asave').onclick=async()=>{if(draft.lat==null){hint('위치를 먼저 찍어 주세요');$('apick').animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:500,iterations:2});return}
  busy(true);const r=classify(draft.lat,draft.lng);
@@ -307,21 +338,21 @@ function parseTiff(v,t,out){const le=v.getUint16(t)===0x4949;const u16=p=>v.getU
   if(g[2]&&g[4]&&!(g[2]===0&&g[4]===0)){out.gps=[g[1]==='S'?-g[2]:g[2],g[3]==='W'?-g[4]:g[4]]}}}
 
 /* ---------- 지도에서 찍기 ---------- */
-let PM,pickCb,pickRes=null;
+let PM,PMp=null,pickCb,pickRes=null;
 function openPick(center,cb){pickCb=cb;pickRes=null;$('pres').innerHTML='';$('pq').value='';$('pq')._name='';openOv('pick');
- if(!PM){PM=L.map('pmap',{zoomControl:false});newTiles().addTo(PM)}
- setTimeout(()=>{PM.invalidateSize();PM.setView(center||[37.5665,126.978],center?16:11)},30);
+ if(!PMp)PMp=mkMap('pmap').then(m=>PM=m).catch(e=>{PMp=null;throw e});
+ PMp.then(m=>{m.resize();m.jumpTo({center:center?[center[1],center[0]]:[126.978,37.5665],zoom:center?16:11})}).catch(()=>hint('지도를 보려면 인터넷이 필요해요'));
  if(!navigator.onLine)hint('지도를 보려면 인터넷이 필요해요')}
 function pickDone(){$('pick').classList.add('hide');const cb=pickCb;pickCb=null;cb&&cb(pickRes)}
-$('pok').onclick=()=>{const c=PM.getCenter();pickRes={lat:c.lat,lng:((c.lng+540)%360)-180,name:$('pq')._name||''};history.back()};
+$('pok').onclick=()=>{if(!PM)return;const c=PM.getCenter();pickRes={lat:c.lat,lng:((c.lng+540)%360)-180,name:$('pq')._name||''};history.back()};
 $('pcancel').onclick=()=>history.back();
-$('pme').onclick=()=>{if(!navigator.geolocation)return hint('위치를 쓸 수 없어요');navigator.geolocation.getCurrentPosition(p=>PM.setView([p.coords.latitude,p.coords.longitude],17),()=>hint('위치 허용이 필요해요'),{enableHighAccuracy:true,timeout:10000})};
+$('pme').onclick=()=>{if(!navigator.geolocation)return hint('위치를 쓸 수 없어요');navigator.geolocation.getCurrentPosition(p=>PM&&PM.jumpTo({center:[p.coords.longitude,p.coords.latitude],zoom:17}),()=>hint('위치 허용이 필요해요'),{enableHighAccuracy:true,timeout:10000})};
 // 장소 이름 찾기 (OpenStreetMap Nominatim, 누를 때만 1번 요청)
 $('pgo').onclick=search;$('pq').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
 async function search(){const q=$('pq').value.trim();if(!q)return;$('pres').innerHTML='<button>찾는 중…</button>';
  try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ko&q='+encodeURIComponent(q));const js=await r.json();
   $('pres').innerHTML='';if(!js.length){$('pres').innerHTML='<button>못 찾았어요. 지도를 직접 움직여 주세요</button>';setTimeout(()=>$('pres').innerHTML='',2500);return}
-  for(const it of js){const b=document.createElement('button');b.textContent=it.display_name;b.onclick=()=>{PM.setView([+it.lat,+it.lon],16);$('pq')._name=it.name||q;$('pres').innerHTML=''};$('pres').appendChild(b)}}
+  for(const it of js){const b=document.createElement('button');b.textContent=it.display_name;b.onclick=()=>{PM&&PM.jumpTo({center:[+it.lon,+it.lat],zoom:16});$('pq')._name=it.name||q;$('pres').innerHTML=''};$('pres').appendChild(b)}}
  catch(e){$('pres').innerHTML='';hint('인터넷 연결을 확인해 주세요')}}
 
 /* ---------- 어른 메뉴: 꾹 1초 ---------- */

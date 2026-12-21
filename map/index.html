@@ -9,7 +9,7 @@
 <title>반짝 추억지도</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
-<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font-family:"Jua","Noto Sans KR","Apple SD Gothic Neo",sans-serif;background:#1d1f5a;color:#2b2d4e;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -43,8 +43,9 @@ button{font-family:inherit;border:0;cursor:pointer}
 .pin{width:64px;height:64px;border-radius:50%;border:5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.35);overflow:hidden;background:#fff}
 .pin img{width:100%;height:100%;object-fit:cover;display:block}
 .pin b{position:absolute;right:-8px;top:-8px;background:#ff5a8a;color:#fff;border-radius:14px;min-width:28px;height:28px;font-size:16px;line-height:28px;text-align:center;padding:0 6px;border:2px solid #fff}
-.leaflet-container{font-family:inherit}
-.leaflet-control-attribution{font-size:11px}
+.pinw{position:relative;cursor:pointer}
+#svgv text.ctxt{fill:#8a7f63}
+.maplibregl-ctrl-attrib{font-size:11px}
 /* 시트 */
 .sheet{position:fixed;inset:0;background:rgba(20,20,50,.55);z-index:2000;display:flex;align-items:center;justify-content:center;padding:12px}
 .card{background:#fffdf6;border-radius:28px;max-width:720px;width:100%;max-height:100%;overflow:auto;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35);touch-action:pan-y;user-select:text;-webkit-user-select:text}
@@ -161,7 +162,7 @@ button{font-family:inherit;border:0;cursor:pointer}
 <script src="vendor/d3-array.min.js"></script>
 <script src="vendor/d3-geo.min.js"></script>
 <script src="vendor/topojson-client.min.js"></script>
-<script src="vendor/leaflet.js"></script>
+<script src="vendor/maplibre-gl.js"></script>
 <script src="app.js"></script>
 <script>
 if('serviceWorker' in navigator){
