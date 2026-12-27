@@ -41,7 +41,7 @@ struct Painter{int W,H;Target main,refl,fg;Renderer R;World w;Film&film;Frame F;
     float f=nw/4.f;for(int k=0;k<3;k++){float&v=main.rgb[o*3+k];v=v*(1-f)+(&col.x)[k]*f;}}
   }
   // ---- air: violet distance, and moonlight hanging in it
-  struct AL{V p;float I,R;V c;};vector<AL>al;for(auto&l:w.L){V d=l.p-cam.eye;float z=dot(d,cam.f);if(z<1||l.col.y>l.col.x*1.2f||(l.sh<0&&l.r0>=8.5f))continue;float sc=l.I*fpx/z;if(sc<1.2f*fpx/90*1.f&&l.sh<0)continue;al.push_back({l.p,l.I*(l.sh>=0?1.f:.55f)*(l.r0>3?.25f:1.f),l.r0,V()});}
+  struct AL{V p;float I,R;V c;};vector<AL>al;for(auto&l:w.L){V d=l.p-cam.eye;float z=dot(d,cam.f);if(z<1||l.col.y>l.col.x*1.2f||(l.sh<0&&l.r0>=8.5f))continue;float sc=l.I*fpx/z;if(sc<1.2f*fpx/90*1.f&&l.sh<0)continue;al.push_back({l.p,l.I*(l.sh>=0?1.f:.55f)*mix(1.f,.25f,sstep(2.5f,7.f,l.r0)),l.r0,V()});}
   std::sort(al.begin(),al.end(),[&](const AL&a,const AL&b){return a.I*a.R/len(a.p-cam.eye)>b.I*b.R/len(b.p-cam.eye);});if(al.size()>26)al.resize(26);
   V sm_=film.moon(w,t).p;float sr=film.moonR(t);float zf=F.zf,fl=w.flood;V fogc=mix(hex(0x3A28C0),hex(0xC0589C),.55f*fl);float fogd=mix(260.f,420.f,clampf((zf-20)/90));V airc=V(1.f,.70f,.34f);
   const int hw=W/2,hh=H/2;static vector<float>air;air.assign((size_t)hw*hh*3,0);
