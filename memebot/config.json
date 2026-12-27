@@ -1,0 +1,50 @@
+{
+  "strategy": {
+    "min_liquidity_usd": 30000,
+    "min_volume_h1_usd": 50000,
+    "min_age_minutes": 30,
+    "max_age_hours": 72,
+    "min_txns_m5": 30,
+    "min_buy_ratio_m5": 0.55,
+    "min_change_m5_pct": 2,
+    "max_change_m5_pct": 30,
+    "min_score": 60,
+    "max_rug_score": 40,
+    "min_lp_locked_pct": 90,
+    "max_top10_pct": 30,
+    "max_holder_pct": 10,
+    "max_roundtrip_loss_pct": 4,
+    "stop_loss_pct": 15,
+    "trail_start_pct": 20,
+    "trail_drop_pct": 15,
+    "stale_minutes": 45,
+    "stale_min_gain_pct": 5,
+    "max_hold_hours": 6,
+    "liquidity_drop_exit_pct": 40,
+    "no_route_writeoff_minutes": 10
+  },
+  "risk": {
+    "position_pct": 10,
+    "max_positions": 3,
+    "daily_loss_limit_pct": 10,
+    "max_drawdown_pct": 30,
+    "cooldown_hours": 6
+  },
+  "paper": {
+    "start_sol": 1.0,
+    "latency_seconds": 2,
+    "adverse_bps": 50,
+    "network_fee_sol": 0.0005,
+    "account_rent_sol": 0.00204
+  },
+  "live": {
+    "max_position_sol": 0.1,
+    "reserve_sol": 0.03,
+    "slippage_bps": 300,
+    "max_priority_fee_lamports": 500000,
+    "gate_min_trades": 100,
+    "gate_min_days": 14
+  },
+  "scan_seconds": 60,
+  "position_seconds": 10
+}

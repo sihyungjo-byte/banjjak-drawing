@@ -1,0 +1,8 @@
+*.db
+*.db-*
+*.log
+.env
+*keypair*.json
+STOP
+__pycache__/
+.venv/
