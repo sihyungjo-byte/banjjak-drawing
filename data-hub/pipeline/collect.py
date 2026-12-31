@@ -50,7 +50,7 @@ def key_to_date(k):
     return dt.date.fromisoformat(k)
 
 
-def check_series(obs, freq, old):
+def check_series(obs, freq, old, unit=""):
     """구조·최신성·급변·과거치 수정 점검. (flags, revisions) 반환."""
     flags, revs = [], []
     if any(not math.isfinite(v) for _, v in obs):
@@ -69,6 +69,23 @@ def check_series(obs, freq, old):
         sd = (sum((d - mu) ** 2 for d in hist) / len(hist)) ** 0.5
         if sd > 0 and abs(diffs[-1] - mu) / sd > Z_LIMIT:
             flags.append(f"급변(z={abs(diffs[-1] - mu) / sd:.1f})")
+    # 전년 대비 변화가 과거 분포에서 크게 벗어나면 표시(수준 지표만. 금리·비율은 제외)
+    step = {"Q": 4}.get(freq, 12)
+    if freq != "A" and unit not in ("%", "%p", "p") and len(vals) >= step * 6 and min(vals) > 0:
+        yoy = [b / a - 1 for a, b in zip(vals[:-step], vals[step:])]
+        hist = yoy[:-1][-120:]
+        mu = sum(hist) / len(hist)
+        sd = (sum((d - mu) ** 2 for d in hist) / len(hist)) ** 0.5
+        if sd > 0 and abs(yoy[-1] - mu) / sd > 4:
+            flags.append(f"전년비 이례({yoy[-1] * 100:+.0f}%)")
+    # 일별 자료가 하루 사이 크게 오르내리기를 반복하면 표시(비공식 시세의 불량 호가 탐지)
+    if freq == "D" and len(obs) >= 250:
+        tail = [v for _, v in obs[-250:]]
+        rets = [abs(b / a - 1) for a, b in zip(tail[:-1], tail[1:]) if a]
+        lim = max(8 * sorted(rets)[len(rets) // 2], 0.02)
+        jumps = sum(1 for r in rets[-60:] if r > lim)
+        if jumps >= 5:
+            flags.append(f"일별 값 튐(최근 60일 중 {jumps}회)")
     if old:
         o = dict(old)
         last_old = old[-1][0]
@@ -216,7 +233,7 @@ def main():
                     raise ValueError(f"항목명 불일치: '{want}'이(가) 응답 항목명 '{meta.get('name')}'에 없음 → 코드 확인")
                 extra = {"api_name": meta.get("name", ""), "api_unit": meta.get("unit", "")}
             old = read_series(sid)
-            flags, revs = check_series(obs, freq, old)
+            flags, revs = check_series(obs, freq, old, row["단위"])
             if old and old[0][0] < obs[0][0]:
                 # 누적 보관: 출처가 제공 기간을 줄여도 이미 받은 과거 값은 지우지 않는다
                 kept = [(k, v) for k, v in old if k < obs[0][0]]
@@ -230,7 +247,7 @@ def main():
             print(f"[{i}/{len(todo)}] ok   {sid} {obs[-1][0]} {obs[-1][1]:g} {' '.join(flags)}", flush=True)
             up[conn] = up.get(conn, 0) + 1
         except Skip as e:
-            kind = "manual" if conn == "manual" else "key" if "KEY" in str(e) else "skip"
+            kind = "manual" if conn == "manual" else "key" if "KEY" in str(e) else "wait" if conn == "derived" else "skip"
             record(row, status=kind, msg=str(e), flags=[])
         except Exception as e:  # noqa: BLE001  수집 실패는 기록하고 계속
             record(row, status="fail", msg=f"{type(e).__name__}: {e}"[:300], flags=[])
@@ -270,7 +287,7 @@ def write_report(rows, status, run_at, revs):
     for r in rows:
         s = status.get(r["id"], {}).get("status", "미실행")
         cnt[s] = cnt.get(s, 0) + 1
-    label = {"ok": "수집 성공", "fail": "수집 실패", "blocked": "출처 접속 불가", "key": "키 필요", "manual": "수동 입력 대기", "skip": "2단계·코드 미정"}
+    label = {"ok": "수집 성공", "fail": "수집 실패", "blocked": "출처 접속 불가", "key": "키 필요", "manual": "수동 입력 대기", "wait": "재료 지표 대기(계산 지표)", "skip": "2단계·코드 미정"}
     L = [f"# 월간 수집 실행 보고서", "", f"- 실행 시각(UTC): {run_at}", f"- 전체 지표: {len(rows):,}개"]
     L += [f"- {label.get(k, k)}: {v:,}개" for k, v in sorted(cnt.items())]
     sect = [("수집 실패 (원인 확인 후 코드 보정)", lambda s: s.get("status") == "fail", lambda s: s.get("msg", "")),

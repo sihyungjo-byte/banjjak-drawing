@@ -45,7 +45,10 @@ def pack(row, obs, this_month):
         grid = month_range(months[0], months[-1])
         out = {"f": "M", "s": grid[0], "v": [r6(avg.get(m)) for m in grid], "e": [r6(eop.get(m)) for m in grid],
                "d": "e" if row["월집계"] == "eop" else "v", "ld": [obs[-1][0], r6(obs[-1][1])]}
+        if this_month in avg:      # 진행 중인 달: 지금까지의 평균(월중 값). 화면에서 따로 표시한다
+            out["pm"] = [this_month, r6(avg[this_month])]
         if row["월집계"] == "sum":
+            out.pop("pm", None)
             s = to_monthly(obs, f, "sum")
             out["v"], out["d"] = [r6(s.get(m)) for m in grid], "v"
             del out["e"]
@@ -81,11 +84,12 @@ def main():
             code = "skip"
         ind.append({
             "no": int(r["no"]), "id": r["id"], "c": cats.index(r["대분류"]), "sub": r["중분류"], "name": r["지표명"],
-            "unit": st.get("api_unit") or r["단위"], "f": r["주기"], "src": r["출처"], "g": r["등급"], "p": int(r["단계"] or 1),
+            "unit": (st.get("api_unit") if r["단위"] == "지수" and st.get("api_unit") else r["단위"]), "f": r["주기"], "src": r["출처"], "g": r["등급"], "p": int(r["단계"] or 1),
             "seg": r["부문"].split(";"), "core": r["핵심"], "note": r["비고"], "view": r.get("기본보기", ""),
             "pref": r.get("우선지표", ""), "lic": r.get("라이선스", ""), "kind": r.get("소스구분", ""),
             "st": code, "has": 1 if packed else 0, "flags": st.get("flags", []),
             "x": st.get("xcheck"), "msg": st.get("msg", "") if code == "fail" else "",
+            "code": r["코드"], "conn": r["커넥터"], "own": r.get("담당", ""),
         })
     n_ok = sum(i["has"] for i in ind)
     bundle = {"meta": {"built": today().isoformat(), "this_month": this_month, "total": len(ind), "with_data": n_ok},

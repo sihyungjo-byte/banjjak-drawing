@@ -244,7 +244,7 @@ def manual(code, freq):
     out = []
     with open(p, encoding="utf-8-sig", newline="") as f:
         for r in csv.DictReader(f):
-            d, v = (r.get("date") or "").strip(), (r.get("value") or "").replace(",", "").strip()
+            d, v = (r.get("date") or "").strip(), (r.get("value") or "").replace(",", "").replace("%", "").strip()
             if d and v:
                 d = d.replace(".", "-").replace("/", "-")
                 out.append((key_from_date(d, freq) if len(d) == 10 else d, float(v)))

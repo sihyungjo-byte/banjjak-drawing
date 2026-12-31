@@ -27,12 +27,13 @@
 <div class="shell">
   <aside id="picker" aria-label="지표 찾기">
     <div class="picker-head">
+      <button type="button" id="pickClose" class="ghost only-narrow">닫기</button>
       <label class="sr" for="pickQ">지표 검색</label>
       <input id="pickQ" type="search" placeholder="지표 검색 (예: 환율, 면화, CPI)" autocomplete="off">
       <div class="row">
         <label class="sr" for="pickSeg">부문</label>
         <select id="pickSeg"></select>
-        <label class="check"><input id="pickAll" type="checkbox"> 수집 전 지표도</label>
+        <label class="check"><input id="pickAll" type="checkbox"> 수집 전 지표도 보기</label>
       </div>
       <p id="pickCount" class="muted small"></p>
     </div>
@@ -50,19 +51,20 @@
       </div>
       <div class="card">
         <h2>평소보다 크게 움직인 지표</h2>
-        <p class="muted small">최근 한 달 변화를 지난 10년의 월간 변동폭과 견준 것. 눌러서 비교 차트에 담는다.</p>
+        <p class="muted small">최근 한 달 변화가 지난 10년의 월간 변동 폭의 몇 배인지 큰 순서로 6개. 1.5배가 안 되면 평소 범위라 흐리게 표시한다. 물가·수출처럼 계절을 타는 지표는 전년 대비 증가율의 변화로 본다.</p>
         <div id="movers" class="movers"></div>
       </div>
       <div id="tileGroups"></div>
       <div class="card">
         <h2>최근 12개월 흐름 <span class="muted small">전년 같은 달 대비</span></h2>
-        <p class="muted small">칸 색은 그 지표의 평소 변동폭에 견준 크기. 붉을수록 크게 올랐고 푸를수록 크게 내렸다. 금리·비율 지표는 %p 차이.</p>
+        <p class="muted small">칸 색은 그 지표의 평소 변동 폭과 비교한 크기. 붉을수록 크게 올랐고 푸를수록 크게 내렸다. 금리·비율 지표는 %p 차이.</p>
         <div class="scroll-x"><table id="heat" class="heat"></table></div>
       </div>
       <div class="card" id="pendingCard">
         <h2>아직 수집되지 않은 핵심 지표</h2>
-        <p class="muted small">인증키를 넣거나 수동 입력 파일을 채우면 다음 수집부터 표시된다.</p>
+        <p class="muted small">같은 내용을 다른 출처로 이미 보여 주는 지표는 빼고, 지금 볼 방법이 없는 것만 적었다.</p>
         <ul id="pending" class="pending"></ul>
+        <div id="pendingHelp" class="muted small" style="margin-top:10px;display:flex;flex-direction:column;gap:2px"></div>
       </div>
     </section>
 
@@ -70,7 +72,7 @@
       <div class="view-head">
         <div>
           <h1>비교 차트</h1>
-          <p class="muted">왼쪽에서 지표를 골라 담는다. 최대 8개. 단위가 다르면 칸을 나눠 그린다.</p>
+          <p class="muted">지표 찾기 목록에서 지표를 골라 담는다. 최대 8개. 단위가 다르면 차트를 나눠 그린다.</p>
         </div>
         <div class="row wrap">
           <label class="sr" for="presetSel">추천 비교</label>
@@ -92,14 +94,14 @@
             <option value="ydiff">전년 같은 기간 대비 차이</option>
           </select>
         </label>
-        <label>모양
+        <label>차트 종류
           <select id="kindSel">
             <option value="line">선</option>
             <option value="bar">막대</option>
             <option value="area">영역</option>
           </select>
         </label>
-        <label>칸 나누기
+        <label>차트 나누기
           <select id="splitSel">
             <option value="unit">단위별</option>
             <option value="each">지표별</option>
@@ -107,16 +109,17 @@
         </label>
         <label>일별 자료
           <select id="aggSel">
-            <option value="d">지표 기본값</option>
+            <option value="d">기본값 (환율·금리·원자재는 월평균, 주가는 월말)</option>
             <option value="v">월평균</option>
             <option value="e">월말</option>
           </select>
         </label>
+        <label id="fcWrap" hidden><input id="fcChk" type="checkbox"> 전망 포함</label>
       </div>
       <div class="card chart-card">
         <div id="legend" class="legend"></div>
         <div id="cmpEmpty" class="empty">
-          <p><strong>담긴 지표가 없다.</strong> 왼쪽 목록에서 지표를 누르거나 아래 추천 비교로 시작한다.</p>
+          <p><strong>담긴 지표가 없습니다.</strong> 지표 찾기 목록에서 지표를 누르거나 아래 추천 비교로 시작하세요.</p>
           <div id="starter" class="starter"></div>
         </div>
         <div id="cmpChart" class="chart" role="img" aria-label="선택한 지표 비교 차트"></div>
@@ -159,7 +162,7 @@
         </label>
         <label>X를 앞당기기 <input id="relLag" type="range" min="-12" max="12" value="0"> <output id="relLagOut">0개월</output></label>
       </div>
-      <div id="relEmpty" class="empty card"><p><strong>지표를 두 개 이상 담아야 한다.</strong> 왼쪽 목록에서 월 단위 지표를 두 개 이상 고른다.</p></div>
+      <div id="relEmpty" class="empty card"><p><strong>월 단위 지표를 두 개 이상 담아 주세요.</strong> 지표 찾기 목록에서 고르면 됩니다(분기·연 지표는 여기서 쓰지 않습니다).</p></div>
       <div class="grid2" id="relBody">
         <div class="card">
           <h2>산점도 <span id="relR" class="pill"></span></h2>
@@ -178,7 +181,7 @@
       <div class="view-head">
         <div>
           <h1>국가 비교</h1>
-          <p class="muted">연간 지표를 나라끼리 견준다. 전망 자료(OECD·세계은행·IMF)는 점선과 (전망) 표시로 구분한다.</p>
+          <p class="muted">연간 지표를 나라끼리 비교한다. 나라 단추는 오른쪽 추이 그림에만 적용되고 순위와 표는 전체를 보여 준다. 전망(OECD·세계은행·IMF)은 점선과 (전망)으로 구분하며, 기관마다 발표 시점과 기준이 달라 같은 나라도 값이 다를 수 있다.</p>
         </div>
       </div>
       <div class="filters">
