@@ -1,0 +1,46 @@
+# 월 2회 자동 수집·점검·대시보드 갱신 (GitHub Actions 틀)
+# 쓰는 법: 사내 비공개 저장소의 .github/workflows/ 폴더에 이 파일을 복사한다.
+#   저장소 Settings → Secrets and variables → Actions 에 ECOS_API_KEY, FRED_API_KEY 를 등록한다.
+#   (키는 이 파일이나 채팅에 적지 않는다)
+name: data-hub monthly update
+on:
+  schedule:
+    # 매월 5일·20일 오전 7시 17분(한국시간) = 4일·19일 22:17 UTC
+    - cron: "17 22 4,19 * *"
+  workflow_dispatch: {}        # 필요할 때 수동 실행
+permissions:
+  contents: write
+concurrency: data-hub-update
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: data-hub
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 수집과 검증 (실패율 20% 초과면 이 단계가 실패로 끝나 알림이 간다)
+        id: collect
+        continue-on-error: true
+        env:
+          ECOS_API_KEY: ${{ secrets.ECOS_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python -m pipeline.collect
+      - name: 대시보드 만들기 (수집이 일부 실패해도 기존 값으로 만든다)
+        run: python -m pipeline.build
+      - name: 실행 보고서를 요약 화면에 남기기
+        run: cat data/run_report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: 변경분 저장
+        run: |
+          git config user.name "data-hub-bot"
+          git config user.email "data-hub-bot@users.noreply.github.com"
+          git add -A data dist
+          git diff --cached --quiet || git commit -m "data: $(date -u +%Y-%m-%d) 정기 수집"
+          git push
+      - name: 수집 실패가 많았으면 작업을 실패로 표시
+        if: steps.collect.outcome == 'failure'
+        run: exit 1

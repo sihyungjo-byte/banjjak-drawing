@@ -1,0 +1,8 @@
+# 공개 저장소에서는 수집된 값과 완성본을 올리지 않는다(일부 출처는 재배포 제한).
+# 사내 비공개 저장소로 옮긴 뒤에는 아래 네 줄을 지우고 값까지 함께 관리한다.
+data/series/
+data/status.json
+data/revisions.csv
+data/run_report.md
+dist/
+__pycache__/
