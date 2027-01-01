@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>반짝 키우기</title>
+<meta name="claude:search" content="A Korean virtual pet game for young children. The player hatches an animal, looks after it through a daily routine of washing, meals, tooth brushing, play, naps and bedtime, earns coins and decorates its room, garden and cloud land. Bright flat cartoon look, landscape, similar to Tamagotchi.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ff9ecb">
+<meta name="color-scheme" content="only light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="home" class="scr on">
+  <div class="hsky"></div>
+  <h1>반짝 키우기</h1>
+  <div id="houses"></div>
+  <button id="inst"><img src="icon-192.png" alt="">설치</button>
+</div>
+
+<div id="hatch" class="scr"></div>
+
+<div id="game" class="scr morning">
+  <div id="scene"><div id="back"></div><div id="objs"></div><div id="tint"></div></div>
+  <div id="hud">
+    <button class="rb" id="bHome" aria-label="처음으로"></button>
+    <button id="who" aria-label="성장 앨범"><span class="face"></span><span class="wi"><b></b><i class="bar"><i></i></i></span></button>
+    <div id="sched"><div id="clock"></div><div id="track"></div></div>
+    <div id="coins"><span class="ci"></span><b>0</b></div>
+    <button class="rb" id="bSnd" aria-label="소리"></button>
+  </div>
+  <div id="places"></div>
+  <button id="bDeco"><span></span><b>꾸미기</b></button>
+  <div id="acts"></div>
+  <div id="deco">
+    <div id="tools"></div>
+    <button id="decoDone" aria-label="다 했어요"></button>
+    <div id="strip"><div id="tabs"></div><div id="cards"></div></div>
+  </div>
+</div>
+
+<div id="care"></div>
+<div id="modal"></div>
+<div id="fly"></div>
+<div id="toast"></div>
+<div id="rot"><div><div class="ph"></div>옆으로 돌려 주세요</div></div>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

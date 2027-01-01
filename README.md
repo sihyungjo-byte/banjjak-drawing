@@ -19,3 +19,12 @@
 - 사진은 기기 안(IndexedDB)에만 저장. 어른 메뉴(⚙️ 꾹 누르기)에서 백업 파일(.bjmap) 만들기·불러오기
 - 지도 자료: Natural Earth(퍼블릭 도메인, world-atlas), 통계청 2013 행정구역 경계(southkorea-maps / seoul-maps, KOSTAT: free to share or remix), © OpenStreetMap 기여자. 라이브러리: Leaflet(BSD-2), d3-geo·d3-array·topojson-client(ISC)
 - 업데이트 시 map/sw.js 캐시 이름을 올릴 것
+
+## 반짝 키우기 (/pet/)
+
+동물을 규칙적인 하루 일과로 돌보고, 모은 동전으로 집을 꾸미는 키우기 게임. 주소: https://sihyungjo-byte.github.io/banjjak-drawing/pet/
+- 하루 일과 13가지: 일어나기 → 세수 → 아침밥 → 양치 → 놀이·정리 → 점심밥 → 양치 → 낮잠 → 간식 → 목욕 → 저녁밥 → 양치 → 밤잠
+- 동물 6마리, 밤을 잘 때마다 성장(3·8·15·25밤). 다음 날 진행은 실제 하루 3밤까지가 기본(어른 메뉴에서 변경)
+- 꾸미는 곳 3곳(방, 마당, 구름나라), 물건·벽지·옷은 모두 art.js 의 SVG
+- 어른 메뉴: 게임 화면의 소리 버튼을 꾹 누르기. 진행 상황은 기기 안(localStorage `bj-pet-0`, `bj-pet-1`)에만 저장
+- 업데이트 시 pet/sw.js 캐시 이름을 올릴 것
